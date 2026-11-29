@@ -235,6 +235,7 @@
   .lt-line::before{content:''; position:absolute; left:0; right:0; top:6px; height:3px; background:#d0c8b6; border-radius:2px;}
   .lt-seg{position:absolute; left:0; top:6px; height:3px; border-radius:2px; background:var(--ink);} .lt-seg.red{background:var(--cbaa3333, #aa3333);}
   .lt-dot{position:absolute; top:2px; width:11px; height:11px; margin-left:-5.5px; box-sizing:border-box; border-radius:50%; background:#fff; border:3px solid var(--ink);}
+  .lt-rn{position:absolute; top:1px; width:13px; height:12px; margin-left:-6.5px; color:var(--ink);} .lt-rn svg{display:block; width:100%; height:100%; overflow:visible;}   /* a renewal: a dot like the others, but a rounded triangle pointing up */
   .lt-dot.red{border-color:var(--cbaa3333, #aa3333);} .lt-dot.now{z-index:1; background:var(--ink);}
   .lt-dot.now.ok{background:var(--cb2e6b4a, #2e6b4a); border-color:var(--cb2e6b4a, #2e6b4a);} .lt-dot.now.week{background:var(--cba88a12, #a88a12); border-color:var(--cba88a12, #a88a12);}
   .lt-dot.now.soon{background:var(--cbc0621f, #c0621f); border-color:var(--cbc0621f, #c0621f);} .lt-dot.now.red{background:var(--cbaa3333, #aa3333); border-color:var(--cbaa3333, #aa3333);}
@@ -14061,6 +14062,9 @@ closeRowDD = function(dd){
         // (each end reaches 7px past its day, so a dot standing on it, Out, Today or Returned, sits wholly inside the band)
         return `<i class="lt-band${rdg.done || ret ? '' : ' open'}" style="left:calc(${at(s0)} - 7px);width:calc(${at(e0 - s0)} + 14px);background:${rdg.hex}"></i>`; })();
       const line = band + `<i class="lt-seg" style="width:${at(Math.min(end, due))}"></i>` + (late > 0 ? `<i class="lt-seg red" style="left:${at(due)};width:${at(late)}"></i>` : '') +
+        // each renewal: a rounded up-pointing triangle on the day it was renewed (under the dots, so Out, Due and Today stay on top)
+        (L.renewals || []).filter(r => r && r.at).map(r => Math.min(span, Math.max(0, dn(L.out, r.at)))).filter(d => d !== 0 && d !== due && d !== end)   // (on the day of Out, Due, Today or Returned: left out, that dot says it)
+          .map(d => `<i class="lt-rn" style="left:${at(d)}" ><svg viewBox="0 0 13 12"><path d="M6.5 1.9 L11.4 10.5 H1.6 Z" fill="#fff" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg></i>`).join('') +
         `<i class="lt-dot" style="left:0"></i><i class="lt-dot${late > 0 ? ' red' : ''}" style="left:${at(due)}"></i><i class="lt-dot now${tone}" style="left:${at(end)}"></i>`;
       const word = ret ? 'Returned' : 'Today';
       const mid = late > 0 ? ['Due', md(L.due), ''] : [word, ret ? md(L.returned) : late === 0 ? 'Due today' : `${n} ${dd} left`, ''];
