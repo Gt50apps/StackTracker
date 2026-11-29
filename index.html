@@ -1144,12 +1144,13 @@
     background:var(--cbffffff, #ffffff); color:var(--cf000000, #000000); font:700 .5rem/1 Arial, sans-serif; box-shadow:none;}
   /* the list: a 45px card per word; its place on the page as three dots on the left end (white where it is), its page sideways on the right */
   .wd-list{display:flex; flex-direction:column; gap:4px;}
-  .book-row.wd-li{padding:0 26px; cursor:pointer;}
-  .wd-li .wd-dots > i{writing-mode:horizontal-tb !important; transform:none !important; flex-direction:column; align-items:center; justify-content:center; gap:3px;}
-  .wd-dots b{display:block; width:6px; height:6px; border-radius:50%; background:#000; box-shadow:0 0 0 1px rgba(0,0,0,.35);}
+  .book-row.wd-li{height:28px; padding:0 26px; cursor:pointer;}   /* a slim 28px card per word */
+  .wd-li .wd-dots > i{writing-mode:horizontal-tb !important; transform:none !important; flex-direction:column; align-items:center; justify-content:center; gap:2px;}
+  .wd-dots b{display:block; width:4px; height:4px; border-radius:50%; background:#000; box-shadow:0 0 0 1px rgba(0,0,0,.35);}
   .wd-dots b.on{background:#fff; box-shadow:0 0 0 1px rgba(0,0,0,.6);}
   .wd-li .br-main{flex:1; min-width:0;}
-  .wd-li .br-title{font:700 .95rem/1.15 Georgia, serif; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .wd-li .wd-pgsp > i{letter-spacing:0;}   /* room for a 4-digit page in the 22px between the borders */
+  .wd-li .br-title{font:700 .85rem/1 Georgia, serif; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   .wd-list .row-dd.wd-li-dd{height:auto;}
   .wd-li-dd .wd-c-top{min-height:6px; padding-top:6px;}
   /* the dropdown's Words button, with how many are saved */
