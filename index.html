@@ -5300,40 +5300,53 @@
   const ddShown = () => [...document.querySelectorAll('.view.active .row-dd.open')].filter(d => d.getClientRects().length);
   const ddDimSync = () => document.body.classList.toggle('dd-on', ddShown().length > 0);
   ddDim.addEventListener('click', () => { document.querySelectorAll('.row-dd.open').forEach(closeRowDD); });
-  // an open dropdown (and its card) is kept between the header and the footer: opened low down, the list scrolls it up;
-  // while it fits, the page holds still; taller than the screen, it scrolls only as far as its own ends
-  let ddFitAF = 0, ddFitT = 0;
+  // an open dropdown (and its card) can't leave the screen: the page scrolls only as far as keeps it between the header and the
+  // footer, with 4px to spare at each; opened low down (or high up), the list first scrolls it into that space.
+  // (Taller than the space: it scrolls only as far as its own top and bottom.)
+  let ddFitAF = 0, ddFitT = 0, ddSettle = 0, ddTY = null;
   const ddBand = () => { const h = document.getElementById('app-header'), f = document.getElementById('app-footer');
     const top = h && h.getClientRects().length ? Math.max(0, h.getBoundingClientRect().bottom) : 0;
     const bot = f && f.getClientRects().length ? Math.min(innerHeight, f.getBoundingClientRect().top) : innerHeight;
     return { top: top + 4, bot: bot - 4 }; };
-  const ddBlock = dd => { const row = dd.previousElementSibling, r = (row || dd).getBoundingClientRect(), d = dd.getBoundingClientRect();
-    const h = parseFloat(dd.style.height) || d.height; return { top: r.top, bot: d.top + h }; };
-  function ddKeep(smooth){
-    const dd = ddShown().pop(); document.documentElement.classList.remove('dd-fits'); if(!dd) return;
-    const b = ddBand(), k = ddBlock(dd), room = b.bot - b.top, tall = k.bot - k.top;
-    let dy = 0;
-    if(tall <= room){ if(k.bot > b.bot) dy = k.bot - b.bot; else if(k.top < b.top) dy = k.top - b.top; }
-    else { if(k.top > b.top) dy = k.top - b.top; else if(k.bot < b.bot) dy = k.bot - b.bot; }
-    if(Math.abs(dy) > 1) window.scrollBy({ top: dy, behavior: smooth ? 'smooth' : 'auto' });
-    document.documentElement.classList.toggle('dd-fits', tall <= room);
+  // the scroll positions that keep it on screen
+  function ddRange(){
+    const dd = ddShown().pop(); if(!dd) return null;
+    const row = dd.previousElementSibling, r = (row || dd).getBoundingClientRect(), d = dd.getBoundingClientRect(), h = parseFloat(dd.style.height) || d.height;
+    const b = ddBand(), y = scrollY, a = r.top + y - b.top, c = d.top + h + y - b.bot;   // a: its top at the top edge; c: its bottom at the bottom edge
+    return { min: Math.max(0, Math.min(a, c)), max: Math.max(a, c) };
   }
-  const ddKeepSoon = () => { cancelAnimationFrame(ddFitAF); ddFitAF = requestAnimationFrame(() => ddKeep(true)); clearTimeout(ddFitT); ddFitT = setTimeout(() => ddKeep(true), 380); };
+  function ddKeep(){
+    const R = ddRange(); if(!R) return;
+    const to = Math.max(R.min, Math.min(R.max, scrollY));
+    if(Math.abs(to - scrollY) > 1){ ddSettle = Date.now() + 450; window.scrollTo({ top: to, behavior: 'smooth' }); }
+  }
+  const ddKeepSoon = () => { cancelAnimationFrame(ddFitAF); ddFitAF = requestAnimationFrame(ddKeep); clearTimeout(ddFitT); ddFitT = setTimeout(ddKeep, 380); };
   if(window.MutationObserver) new MutationObserver(muts => {
     muts = muts.filter(m => m.attributeName !== 'style' || (m.target.classList && m.target.classList.contains('row-dd')));   // (wheels restyle every frame: not those)
     if(!muts.length) return;
     ddDimSync();
-    if(muts.some(m => m.target.classList && m.target.classList.contains('row-dd') && m.target.classList.contains('open'))) ddKeepSoon();
-    else if(!document.body.classList.contains('dd-on')) document.documentElement.classList.remove('dd-fits'); })
+    if(muts.some(m => m.target.classList && m.target.classList.contains('row-dd') && m.target.classList.contains('open'))) ddKeepSoon(); })
     .observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class', 'style'], childList: true });
-  // the page holds still while an open dropdown fits on screen (its wheels and buttons still work)
-  const ddHold = e => { if(document.documentElement.classList.contains('dd-fits') && document.body.classList.contains('dd-on') && e.target.closest && e.target.closest('.view, #dd-dim')) e.preventDefault(); };
-  document.addEventListener('touchmove', ddHold, { passive: false });
-  document.addEventListener('wheel', e => { if(!e.target.closest('.lw-wheel')) ddHold(e); }, { passive: false });
-  // taller than the screen: the page scrolls, but no further than the dropdown's own ends
-  window.addEventListener('scroll', () => { if(document.body.classList.contains('dd-on') && !document.documentElement.classList.contains('dd-fits')){
-    const dd = ddShown().pop(); if(!dd) return; const b = ddBand(), k = ddBlock(dd);
-    if(k.top > b.top + 1) window.scrollBy(0, k.top - b.top); else if(k.bot < b.bot - 1) window.scrollBy(0, k.bot - b.bot); } }, { passive: true });
+  // a drag that would carry it past the edge stops there (its wheels and buttons still work)
+  const ddLive = () => document.body.classList.contains('dd-on');
+  document.addEventListener('touchstart', e => { ddTY = e.touches[0] ? e.touches[0].clientY : null; }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if(!ddLive() || ddTY == null || !e.touches[0] || !(e.target.closest && e.target.closest('.view, #dd-dim'))) return;
+    const y = e.touches[0].clientY, dy = ddTY - y; ddTY = y;   // dy > 0: the page would scroll down
+    const R = ddRange(); if(!R) return;
+    if((dy > 0 && scrollY >= R.max - .5) || (dy < 0 && scrollY <= R.min + .5)) e.preventDefault();
+  }, { passive: false });
+  document.addEventListener('wheel', e => {
+    if(!ddLive() || (e.target.closest && e.target.closest('.lw-wheel'))) return;
+    const R = ddRange(); if(!R) return;
+    if((e.deltaY > 0 && scrollY >= R.max - .5) || (e.deltaY < 0 && scrollY <= R.min + .5)) e.preventDefault();
+  }, { passive: false });
+  // and anything that still runs on (a flick's glide) is held at the edge
+  window.addEventListener('scroll', () => {
+    if(!ddLive() || Date.now() < ddSettle) return;
+    const R = ddRange(); if(!R) return;
+    if(scrollY > R.max + .5) window.scrollTo(0, R.max); else if(scrollY < R.min - .5) window.scrollTo(0, R.min);
+  }, { passive: true });
   // a tab anywhere in the header (Shelf / List / Cards, the Library's tabs, …): any open dropdown shuts at once, dim and all
   document.addEventListener('click', e => {
     const t = e.target.closest && e.target.closest('.tab, .lb-tab, [data-mode], [data-lb]');
