@@ -1075,6 +1075,63 @@
   #wd-fullwin{position:fixed; inset:0; z-index:45; background:var(--bg); display:flex; flex-direction:column; overscroll-behavior:contain; padding-top:env(safe-area-inset-top);
     opacity:0; visibility:hidden; transition:opacity 180ms ease, visibility 0s linear 180ms;}
   #wd-fullwin.open{opacity:1; visibility:visible; transition:opacity 180ms ease, visibility 0s;}
+  /* ---- a book in parts (volumes, books or stories): page ranges within the book ---- */
+  /* the list card, one part picked: every part's slice joined between the spines (3px black between), the picked one 64% wide
+     with its title, author, pages and percent; the rest share what's left, narrower the more there are */
+  .book-row .br-parts{position:absolute; left:16px; right:16px; top:0; bottom:0; z-index:1; display:flex; gap:3px; background:var(--cb000000, #000000);}
+  .book-row.parted .br-main, .book-row.parted .br-prog{visibility:hidden;}
+  .br-parts .bp{position:relative; flex:1 1 0; min-width:0; overflow:hidden; background:var(--cbffffff, #ffffff); transition:flex-grow 260ms ease, flex-basis 260ms ease;}
+  .br-parts .bp.sel{flex:0 0 64%;}
+  .bp-ghost, .bp-fill{position:absolute; left:0; top:0; bottom:0; background-repeat:repeat;}
+  .bp-ghost{width:100%; opacity:.5;} .bp.started .bp-ghost{opacity:0;}
+  .bp-n{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font:700 .6rem/1 Arial, sans-serif; color:var(--ink);}
+  .bp.done .bp-n{color:var(--cfffffff, #ffffff);}
+  .bp.sel .bp-n, .br-parts.tiny .bp:not(.sel) .bp-n{display:none;}
+  .bp-w{position:absolute; inset:0; display:none; gap:6px; padding:3px 8px 4px; transition:opacity 160ms ease;}
+  .bp.sel .bp-w{display:flex;}
+  .br-parts.moving .bp-w{opacity:0; transition:none;}   /* switching: the words step out while the widths slide */
+  .bp-m{flex:1 1 auto; min-width:0; display:flex; flex-direction:column;}
+  .bp-t{margin:auto 0; font:600 .9rem/1.08 Georgia, serif; color:var(--ink); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere;}
+  .bp-a{flex:none; font:.66rem/1.15 Arial, sans-serif; color:rgba(43,38,32,.7); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .bp-pr{flex:none; display:flex; flex-direction:column; justify-content:center; align-items:flex-end; font:600 .82rem/1.15 Georgia, serif; color:var(--ink); white-space:nowrap;}
+  .bp.done .bp-t, .bp.done .bp-pr{color:var(--cfffffff, #ffffff);} .bp.done .bp-a{color:rgba(255,255,255,.75);}
+  /* the dropdown: Whole as its own card, then every part's number (finished: darkened; being read: the cover; unread: white;
+     the picked one's number in a dot); while it shows, the stats card is Edit | Close */
+  .dd-psel{display:flex; gap:4px; height:31px;}
+  .dd-psel[hidden], .dd-pacts[hidden], .dd-stats[hidden]{display:none !important;}
+  .dd-psel .tabs{height:100%;} .dd-pwhole{flex:0 0 72px !important;}
+  .dd-psel .tab{padding:0; font:700 .58rem/1 Arial, sans-serif; letter-spacing:0; text-transform:uppercase; color:var(--ink) !important; background:var(--cbffffff, #ffffff) !important; transition:none;}
+  .dd-psel .tab > span{display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box; min-width:15px; height:15px; padding:0 3px; border-radius:8px; line-height:normal;}
+  .dd-pwhole .tab.active{color:var(--cfffffff, #ffffff) !important; background:var(--pcover) !important;}
+  .dd-pnums .tab.done{color:var(--cfffffff, #ffffff) !important; background:var(--pdone) !important;}
+  .dd-pnums .tab.reading{color:var(--cfffffff, #ffffff) !important; background:var(--pcover) !important;}
+  .dd-pnums .tab.active > span{background:var(--cb000000, #000000); color:var(--cfffffff, #ffffff);}
+  .dd-pnums .tab.active.done > span{background:var(--cbffffff, #ffffff); color:var(--ink);}
+  .dd-pnums.many .tab > span{padding:0 1px; min-width:13px; height:13px; font-size:.48rem; letter-spacing:-.3px;}
+  .dd-pnums .pn-none{flex:1; display:flex; align-items:center; justify-content:center; background:var(--cbffffff, #ffffff); font:700 .52rem/1 Arial, sans-serif; letter-spacing:.5px; color:var(--muted); text-transform:uppercase;}
+  .dd-acts .dd-parts.on{background:var(--ink-bg, var(--ink)); color:var(--cfffffff, #ffffff);}
+  /* the parts editor: Volumes | Books | Stories, then each part's title, author, and first and last page on wheels */
+  #parts-page{position:fixed; inset:0; z-index:41; background:var(--bg); display:flex; flex-direction:column;
+    opacity:0; visibility:hidden; transition:opacity 180ms ease, visibility 0s linear 180ms;}
+  #parts-page.open{opacity:1; visibility:visible; transition:opacity 180ms ease, visibility 0s;}
+  #pe-kind{height:31px; flex:none;} #pe-kind .tab{padding:0; font-weight:700; text-transform:uppercase; font-size:min(.66rem, 2.7vw); transition:none;}
+  #pe-body{display:flex; flex-direction:column; gap:4px; padding-top:4px;} #pe-body > *{flex:none;}
+  .pe-part{display:flex; flex-direction:column; gap:4px; padding:4px; border:3px solid var(--cb000000, #000000); border-radius:10px; background:var(--unread);}
+  .pe-part + .pe-part, .pe-add{margin-top:6px;}
+  .pe-top{display:flex; gap:4px; height:24px;}
+  .pe-n{flex:1; min-width:0; display:flex; align-items:center; justify-content:center; border:3px solid var(--cb000000, #000000); border-radius:8px; color:var(--cfffffff, #ffffff);
+    font:700 .58rem/1 Arial, sans-serif; letter-spacing:.8px; text-transform:uppercase;}
+  .pe-del{flex:0 0 84px; height:24px; margin:0; padding:0; border:3px solid var(--cb000000, #000000); border-radius:8px; background:var(--cbffffff, #ffffff); background-image:none; box-shadow:none;
+    color:var(--cfaa3333, #aa3333); font:700 .58rem/1 Arial, sans-serif; letter-spacing:.8px; text-transform:uppercase;}
+  .pe-part .field-card{margin:0;}
+  .pe-pg{display:flex; gap:4px; height:45px;}
+  .pe-w{flex:1 1 0; min-width:0; height:100%; box-sizing:border-box; border:3px solid var(--cb000000, #000000); border-radius:8px; background:var(--cbffffff, #ffffff);}
+  .pe-len{flex:0 0 72px; box-sizing:border-box; border:3px solid var(--cb000000, #000000); border-radius:8px; background:var(--cbffffff, #ffffff); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;}
+  .pe-len b{font:700 .9rem/1 Georgia, serif; color:var(--ink);} .pe-len small{font:700 .46rem/1 Arial, sans-serif; letter-spacing:.7px; text-transform:uppercase; color:var(--muted);}
+  .pe-add{height:45px; margin-bottom:4px; border:3px dashed var(--cb000000, #000000); border-radius:10px; background:var(--cbffffff, #ffffff); background-image:none; box-shadow:none; color:var(--ink);
+    font:700 .74rem/1 Arial, sans-serif; letter-spacing:.6px; text-transform:uppercase;}
+  .pe-add:disabled{color:var(--muted); border-style:dotted;}
+  .pe-empty{padding:14px 8px; text-align:center; font:.8rem/1.4 Georgia, serif; color:var(--muted);}
   #wdf-spine{height:45px; border-width:3px; padding:0 22px; gap:2px; justify-content:center; cursor:default; margin-bottom:4px;}   /* a 45px spine card, first in the window */
   #wdf-spine > small{position:relative; font:700 .44rem/1 Arial, sans-serif; letter-spacing:.8px; text-transform:uppercase; opacity:.85;}
   #wdf-spine .t, #wdf-spine .a, #wdf-spine .t + .a{margin:0; padding:0;}
@@ -1082,10 +1139,13 @@
   #wdf-spine .a{font:italic 400 .62rem/1.05 Georgia, serif;}
   #wdf-body{padding-top:4px; display:flex; flex-direction:column;}
   #wdf-cloud{position:relative;}
-  .lg-head > #wd-done, .lg-head > #wd-done:active{flex:0 0 25%; width:auto; height:42px; margin:0; padding:0 2px; border:0; border-radius:0; box-shadow:none;
+  .lg-head > #wd-done, .lg-head > #wd-done:active, .lg-head > #pe-done, .lg-head > #pe-done:active{flex:0 0 25%; width:auto; height:42px; margin:0; padding:0 2px; border:0; border-radius:0; box-shadow:none;
     background:var(--cb7a2f2b, #7a2f2b); background-clip:padding-box; color:var(--cfffffff, #ffffff); border-right:3px solid var(--cb000000, #000000);
     font:700 min(.74rem, 2.95vw)/1.1 Arial, sans-serif; letter-spacing:0; text-transform:uppercase;}
   /* the title: SAVED WORDS: along the top, the book's title centred (on the window) in the rest, wrapping to a second line */
+  .lg-head > h2#pe-h{flex-direction:column !important; justify-content:center !important; align-items:stretch !important; gap:3px;}
+  #pe-h small{display:block; text-align:center; font:700 .48rem/1 Arial, sans-serif; letter-spacing:.8px; color:var(--muted);}
+  #pe-h b{display:block; text-align:center; font:700 min(.74rem, 2.95vw)/1.1 Arial, sans-serif; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   .lg-head > h2#wd-h{flex-direction:column !important; justify-content:flex-start !important; align-items:stretch !important; padding-top:3px !important; padding-bottom:2px !important; gap:0;}
   #wd-h small{flex:none; display:block; text-align:center; font:700 .48rem/1 Arial, sans-serif; letter-spacing:.8px; color:var(--muted);}
   #wd-h b{flex:1; min-height:0; display:flex; align-items:center; justify-content:center; text-align:center; font:700 min(.74rem, 2.95vw)/1.1 Arial, sans-serif; white-space:normal; overflow:hidden;}
@@ -1659,12 +1719,12 @@
   /* the page never widens past the window, so the frozen header and footer always keep their size */
   html, body{overflow-x:clip; max-width:100%;}
   /* while any full-screen window is open the page behind it can't scroll, and a window's own scrolling stops at its ends */
-  html:has(:is(#authors-page, #backup-modal, #data-page, #dev-page, #log-page, #reads-page, #reread-modal, #sort-page, #tags-page, #timeline-page, #words-page, #wd-fullwin).open,
+  html:has(:is(#authors-page, #backup-modal, #data-page, #dev-page, #log-page, #reads-page, #reread-modal, #sort-page, #tags-page, #timeline-page, #words-page, #wd-fullwin, #parts-page).open,
     :is(#customize-page, #wl-page, #lc-page, #lib-log, #lib-pick).active),
-  html:has(:is(#authors-page, #backup-modal, #data-page, #dev-page, #log-page, #reads-page, #reread-modal, #sort-page, #tags-page, #timeline-page, #words-page, #wd-fullwin).open,
+  html:has(:is(#authors-page, #backup-modal, #data-page, #dev-page, #log-page, #reads-page, #reread-modal, #sort-page, #tags-page, #timeline-page, #words-page, #wd-fullwin, #parts-page).open,
     :is(#customize-page, #wl-page, #lc-page, #lib-log, #lib-pick).active) body{overflow:hidden !important; overscroll-behavior:none;}
   /* (only on the windows themselves: on every card inside, a swipe that starts on a card got stuck on that card and the list wouldn't scroll) */
-  :is(#authors-page, #backup-modal, #data-page, #dev-page, #log-page, #reads-page, #reread-modal, #sort-page, #tags-page, #timeline-page, #words-page, #wd-fullwin,
+  :is(#authors-page, #backup-modal, #data-page, #dev-page, #log-page, #reads-page, #reread-modal, #sort-page, #tags-page, #timeline-page, #words-page, #wd-fullwin, #parts-page,
     #customize-page, #wl-page, #lc-page, #lib-log, #lib-pick){overscroll-behavior:contain;}
   /* Reading Log, Lists, Authors, Timeline and Data headers: the same strip as Add a Book —
      a brick cell on the left, the title in capitals centred on the window, an optional green cell on the right */
@@ -3985,6 +4045,16 @@
   <div class="lg-list" id="wdf-body"><div class="wl-card" id="wdf-spine"><canvas aria-hidden="true"></canvas><small>New words learned from:</small><span class="t" id="wdf-t"></span><span class="a" id="wdf-a"></span></div><div id="wdf-cloud"></div></div>
   <div class="tl-foot lg-foot"><button type="button" id="wdf-close" class="cloth-btn" data-cloth="#7a2f2b" style="--cloth:#7a2f2b"><canvas aria-hidden="true"></canvas><span class="lbl">Close</span></button></div>
 </div>
+<div id="parts-page" role="dialog" aria-label="Edit parts">
+  <div class="lg-head" style="--hw:25%">
+    <button type="button" id="pe-done">Close</button>
+    <h2 id="pe-h"><small id="pe-what">Edit volumes:</small><b id="pe-title"></b></h2>
+    <span></span>
+  </div>
+  <div class="lg-top"><div class="tabs" id="pe-kind"><div class="tab" data-w="Vol">Volumes</div><div class="tab" data-w="Book">Books</div><div class="tab" data-w="Story">Stories</div></div></div>
+  <div class="lg-list" id="pe-body"></div>
+  <div class="tl-foot lg-foot"><button type="button" id="pe-save" class="cloth-btn" data-cloth="#2b5752" style="--cloth:#2b5752"><canvas aria-hidden="true"></canvas><span class="lbl">Save</span></button></div>
+</div>
 
 <script type="text/st-later" data-src="three.min.js"></script>   <!-- Three.js r128, bundled so the app works offline -->
 <script type="text/st-later" data-fallback="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -4868,6 +4938,7 @@
     row.classList.toggle('done', bookFinished(b));
     row.querySelector('.br-pages').textContent = `${Math.min(bookRead(b), b.pages)} / ${b.pages}`;
     row.querySelector('.br-pct').textContent = (pct(b)*100).toFixed(2) + '%';
+    paintParts(row, b);
   }
   // ---------- audiobook list card: the cassette window ----------
   // − / + hubs move it a percent at a time (hold to repeat). In the window:
@@ -5507,7 +5578,7 @@
   // switching tabs, any tabs: what you land on starts at its top (the window's own lists too). Not for pickers like Top / Middle / Bottom,
   // nor anything inside a dropdown; picker wheels that scroll keep their place.
   const TAB_SEL = '.tab, .tl-views button, .bd-seg button';
-  const WINS = '#authors-page, #backup-modal, #data-page, #dev-page, #log-page, #reads-page, #reread-modal, #sort-page, #tags-page, #timeline-page, #words-page, #wd-fullwin, #customize-page, #wl-page, #lc-page, #lib-log, #lib-pick';
+  const WINS = '#authors-page, #backup-modal, #data-page, #dev-page, #log-page, #reads-page, #reread-modal, #sort-page, #tags-page, #timeline-page, #words-page, #wd-fullwin, #parts-page, #customize-page, #wl-page, #lc-page, #lib-log, #lib-pick';
   const toTop = root => { if(!root) return; [root, ...root.querySelectorAll('*')].forEach(e => {
     if(e.scrollTop > 0 && !e.closest('.row-dd, .bdd') && getComputedStyle(e).scrollSnapType === 'none') e.scrollTop = 0; }); };
   document.addEventListener('click', e => {
@@ -5740,7 +5811,18 @@
       const d = +btn.dataset.d; let rt = 0, ri = 0;
       const stop = ()=>{ clearTimeout(rt); clearInterval(ri); };
       const nudge = ()=>{
+        if(row._partBusy) return;   // switching to another part: presses do nothing until it's done
         if(bookFinished(b) && !(d < 0 && finishedToday(b))){ stop(); return; }
+        // a part picked: − / + stay inside it. Finishing it: a beat, then the next part. − at its first page: back to the one before
+        const ps = partSel(b), P = ps != null ? b.parts[ps] : null;
+        if(P && !finishedToday(b)){
+          const from = row._staged != null ? row._staged : pageNow();
+          if(d < 0 && from <= P.start - 1 && ps > 0){ stop(); partGo(row, b, ps - 1, 320); return; }
+          const to = Math.max(dayStart(), P.start - 1, Math.min(P.end, from + d));
+          row._staged = to; row._wheels.put(to); row._paintConfirm();
+          if(d > 0 && from < P.end && to >= P.end && ps < b.parts.length - 1){ stop(); row._partBusy = true; setTimeout(() => partGo(row, b, ps + 1, 320), 700); }
+          return;
+        }
         if(finishedToday(b)){   // finished today: the wheels are hidden, so − goes straight in
           setBookPage(b, Math.min(bookRead(b), b.pages) + d);
           paintListRow(row, b); refreshRowChart(row);
@@ -5757,8 +5839,188 @@
       btn.addEventListener('contextmenu', e=> e.preventDefault());
     });
     row._dd = dd;
+    partsDD(row, dd, b);
     return dd;
   }
+
+  // ---------- a book in parts: volumes, books or stories, each a page range within the book ----------
+  window.__paintParts = paintParts;   // (for the staged-page painter, outside)
+  // (b.parts: [{ name, author, start, end }]; b.partWord: Vol / Book / Story; b.partSel: the part picked, or none for Whole.
+  //  The book's own page is the progress: a part is as far read as the book's page is into its range.)
+  function partW(w){ const L = [['Vol', 'Volumes', 'Vols', 'Volume'], ['Book', 'Books', 'Books', 'Book'], ['Story', 'Stories', 'Stories', 'Story']]; return L.find(x => x[0] === w) || L[0]; }   // (functions, not consts: the list can paint before this line runs)
+  function hasParts(b){ return !!b && b.format !== 'audio' && Array.isArray(b.parts) && b.parts.length > 0; }
+  function partSel(b){ return hasParts(b) && Number.isInteger(b.partSel) && b.partSel >= 0 && b.partSel < b.parts.length ? b.partSel : null; }
+  function partRead(P, v){ return Math.max(0, Math.min(P.end - P.start + 1, v - (P.start - 1))); }
+  function partGo(row, b, i, ms){
+    b.partSel = i; saveBooks(); paintListRow(row, b); if(row._dd && row._dd._paintSel) row._dd._paintSel();
+    row._partBusy = true; clearTimeout(row._partT); row._partT = setTimeout(() => { row._partBusy = false; }, ms);
+  }
+  // the slices that aren't picked share 36% of the card: under 12px each they drop their numbers
+  function partTiny(ov, n){ const bw = ov.clientWidth; if(bw) ov.classList.toggle('tiny', (bw * .36 - 3 * (n - 1)) / Math.max(1, n - 1) < 12); }
+  function fitPartTitles(ov){ ov.querySelectorAll('.bp.sel .bp-t').forEach(t => { t.style.fontSize = ''; if(!t.offsetWidth) return;
+    let f = parseFloat(getComputedStyle(t).fontSize); while(t.scrollHeight > t.clientHeight + 1 && f > 9){ f -= .5; t.style.fontSize = f + 'px'; } }); }
+  function paintParts(row, b){
+    const sel = partSel(b); let ov = row.querySelector('.br-parts');
+    row.classList.toggle('parted', sel != null);
+    if(sel == null){ if(ov) ov.remove(); return; }
+    const v = row._staged != null ? row._staged : Math.min(bookRead(b), b.pages), tone = styleForBook(b).pageTone;
+    const key = JSON.stringify(b.parts) + '|' + (b.author || '');
+    if(!ov || ov._key !== key){
+      if(ov) ov.remove(); ov = document.createElement('div'); ov.className = 'br-parts'; ov._key = key;
+      ov.innerHTML = b.parts.map((P, i) => `<div class="bp" data-i="${i}"><div class="bp-ghost"></div><div class="bp-fill"></div><span class="bp-n">${i + 1}</span>` +
+        `<div class="bp-w"><div class="bp-m"><div class="bp-t"></div><div class="bp-a"></div></div><div class="bp-pr"><span></span><span></span></div></div></div>`).join('');
+      row.querySelector('.br-spine.l').before(ov);
+      if(window.ResizeObserver){ let lw = 0; new ResizeObserver(es => { const w = Math.round(es[0].contentRect.width); if(w && w !== lw){ lw = w; partTiny(ov, b.parts.length); if(!ov.classList.contains('moving')) fitPartTitles(ov); } }).observe(ov); }   // fitted once it has a width
+      ov.querySelectorAll('.bp').forEach(el => { const P = b.parts[+el.dataset.i];
+        el.querySelector('.bp-t').textContent = P.name || ''; el.querySelector('.bp-a').textContent = P.author || b.author || '';
+        paintPageFill(el.querySelector('.bp-ghost'), tone, false, b.seed); });
+    }
+    // a different part picked: the words step out now and come back once the widths have settled
+    if(ov._sel != null && ov._sel !== sel){ ov.classList.add('moving'); clearTimeout(ov._mt); ov._mt = setTimeout(() => { fitPartTitles(ov); ov.classList.remove('moving'); }, 280); }
+    ov._sel = sel;
+    partTiny(ov, b.parts.length);
+    ov.querySelectorAll('.bp').forEach(el => {
+      const i = +el.dataset.i, P = b.parts[i], len = Math.max(1, P.end - P.start + 1), r = partRead(P, v), done = r >= len, f = el.querySelector('.bp-fill');
+      el.classList.toggle('sel', i === sel); el.classList.toggle('done', done); el.classList.toggle('started', r > 0);
+      f.style.width = (done ? 100 : r / len * 100) + '%';
+      if(f._done !== done){ f._done = done; paintPageFill(f, tone, done, b.seed); }
+      const pr = el.querySelectorAll('.bp-pr span'); pr[0].textContent = `${r} / ${len}`; pr[1].textContent = (r / len * 100).toFixed(2) + '%';
+    });
+    if(!ov.classList.contains('moving')) requestAnimationFrame(() => fitPartTitles(ov));
+  }
+  // the dropdown's part: a Vols / Books / Stories section on the actions card shows the selector (Whole, then each part's number)
+  // and turns the stats card into Edit | Close
+  function partsDD(row, dd, b){
+    if(b.format === 'audio') return;
+    const acts = dd.querySelector('.dd-acts'), del = acts.querySelector('.dd-del'), stats = dd.querySelector('.dd-stats');
+    const tog = document.createElement('button'); tog.type = 'button'; tog.className = 'dd-parts'; acts.insertBefore(tog, del);
+    const sel = document.createElement('div'); sel.className = 'dd-psel'; sel.hidden = true;
+    sel.innerHTML = '<div class="tabs dd-pwhole"><div class="tab" data-v="w"><span>Whole</span></div></div><div class="tabs dd-pnums"></div>';
+    dd.firstElementChild.prepend(sel);
+    const pa = document.createElement('div'); pa.className = 'dd-acts dd-pacts'; pa.hidden = true;
+    pa.innerHTML = '<button type="button" class="dd-pedit">Edit</button><button type="button" class="dd-pclose">Close</button>';
+    stats.after(pa);
+    const fit = () => { if(dd.classList.contains('open')) dd.style.height = (dd.firstElementChild.offsetHeight + 3) + 'px'; };
+    const paintSel = () => {
+      const w = partW(b.partWord); tog.textContent = w[2];
+      const cover = styleForBook(b).color, v = Math.min(bookRead(b), b.pages), ps = partSel(b);
+      sel.style.setProperty('--pcover', cover); sel.style.setProperty('--pdone', mixHex(cover, '#000000', .6));
+      sel.querySelector('.dd-pwhole .tab').classList.toggle('active', ps == null);
+      const nums = sel.querySelector('.dd-pnums'), P = hasParts(b) ? b.parts : [];
+      nums.classList.toggle('many', P.length > 8);
+      nums.innerHTML = P.length ? P.map((x, i) => { const len = x.end - x.start + 1, r = partRead(x, v);
+        return `<div class="tab${r >= len ? ' done' : r > 0 ? ' reading' : ''}${i === ps ? ' active' : ''}" data-v="${i}"><span>${P.length > 3 ? i + 1 : w[0] + ' ' + (i + 1)}</span></div>`; }).join('')
+        : `<span class="pn-none">No ${w[1].toLowerCase()} yet: Edit</span>`;
+    };
+    dd._paintSel = paintSel;
+    const show = on => { sel.hidden = !on; stats.hidden = on; pa.hidden = !on; tog.classList.toggle('on', on); if(on) paintSel(); fit(); };
+    dd._selOff = () => { if(!sel.hidden) show(false); };
+    paintSel();
+    tog.addEventListener('click', e => { e.stopPropagation(); show(sel.hidden); });
+    pa.querySelector('.dd-pclose').addEventListener('click', e => { e.stopPropagation(); show(false); });
+    pa.querySelector('.dd-pedit').addEventListener('click', e => { e.stopPropagation(); openPartsEditor(b, () => { paintListRow(row, b); paintSel(); fit(); }); });
+    sel.addEventListener('pointerdown', e => {
+      const t = e.target.closest('.tab'); if(!t || row._partBusy) return;
+      const i = t.dataset.v === 'w' ? null : +t.dataset.v;
+      if(i === partSel(b)) return;
+      if(i == null) delete b.partSel; else b.partSel = i;
+      saveBooks(); paintListRow(row, b); paintSel();
+    });
+    sel.addEventListener('click', e => e.stopPropagation());
+    // on the card: tap another part's slice to pick it
+    row.addEventListener('click', e => { const bp = e.target.closest && e.target.closest('.br-parts .bp');
+      if(!bp || bp.classList.contains('sel') || row._partBusy) return;
+      e.stopImmediatePropagation(); e.preventDefault(); b.partSel = +bp.dataset.i; saveBooks(); paintListRow(row, b); paintSel(); }, true);
+  }
+  // ---------- the parts editor ----------
+  const pePage = document.getElementById('parts-page'), peBody = document.getElementById('pe-body');
+  let pe = null;   // the working copy while it's open
+  // a page wheel, the same as the Words window's: drag or flick, it settles on a page and says which
+  function peWheel(w, max, onPick){
+    const rows = [...w.querySelectorAll('div')]; let pos = 0, af = 0, drag = null;
+    const n = () => Math.max(1, max);
+    function render(){ const c = Math.round(pos);
+      rows.forEach((row, i) => { const idx = c - 3 + i, txt = idx >= 0 && idx < n() ? String(idx + 1) : '';
+        if(row._t !== txt){ row.textContent = txt; row._t = txt; }
+        const y = (idx - pos) * 16; row.style.transform = 'translateY(' + (11.5 + y).toFixed(2) + 'px)';
+        const t = Math.min(1, Math.abs(y) / 20); let op = 1 - 0.8 * t * t * (3 - 2 * t);
+        const q = Math.max(0, Math.min(1, (y + 16 * .45) / (16 * .25))); op *= q * q * (3 - 2 * q);
+        row.style.opacity = op.toFixed(3); }); }
+    const clamp = () => { const m = n() - 1, c = Math.max(0, Math.min(m, pos)), hit = c !== pos; pos = c; render(); return hit; };
+    const done = () => onPick(Math.round(pos) + 1);
+    function snap(){ const from = pos, to = Math.round(from); let st = null;
+      const f = ts => { if(st === null) st = ts; const t = Math.min(1, (ts - st) / 110); pos = from + (to - from) * (1 - Math.pow(1 - t, 3)); clamp(); if(t < 1) af = requestAnimationFrame(f); else done(); };
+      af = requestAnimationFrame(f); }
+    function glide(v){ if(Math.abs(v) < 2){ snap(); return; } let last = null;
+      const step = ts => { if(last === null){ last = ts; af = requestAnimationFrame(step); return; }
+        const dt = Math.min(.04, (ts - last) / 1000); last = ts; pos += v * dt; v *= Math.exp(-5 * dt); if(clamp()) v = 0;
+        if(Math.abs(v) < 2){ snap(); return; } af = requestAnimationFrame(step); };
+      af = requestAnimationFrame(step); }
+    w.addEventListener('pointerdown', e => { cancelAnimationFrame(af); drag = { y: e.clientY, pos, s: [{ t: e.timeStamp, y: e.clientY }] }; w.setPointerCapture(e.pointerId); e.preventDefault(); });
+    w.addEventListener('pointermove', e => { if(!drag) return; pos = drag.pos - (e.clientY - drag.y) / 16; clamp();
+      drag.s.push({ t: e.timeStamp, y: e.clientY }); while(drag.s.length > 1 && e.timeStamp - drag.s[0].t > 100) drag.s.shift(); });
+    const up = () => { if(!drag) return; const a = drag.s[0], z = drag.s[drag.s.length - 1];
+      const v = z.t > a.t ? -((z.y - a.y) / (z.t - a.t)) * 1000 / 16 : 0; drag = null; glide(v); };
+    w.addEventListener('pointerup', up); w.addEventListener('pointercancel', up);
+    w.addEventListener('wheel', e => { e.preventDefault(); cancelAnimationFrame(af); pos = Math.round(pos) + (e.deltaY > 0 ? 1 : -1); clamp(); done(); }, { passive: false });
+    return { set(p){ cancelAnimationFrame(af); pos = p - 1; clamp(); } };
+  }
+  function openPartsEditor(b, after){
+    pe = { b, after, word: b.partWord || 'Vol', list: (hasParts(b) ? b.parts : []).map(x => ({ name: x.name || '', author: x.author || '', start: x.start, end: x.end })) };
+    document.getElementById('pe-title').textContent = b.title || 'Untitled';
+    peRender(); peBody.scrollTop = 0; pePage.classList.add('open');
+  }
+  // no two parts share a page: each starts after the one before ends and ends on or after its own start (all within the
+  // book); a change pushes the parts after it along, and a start moved back into the one before is held just after it
+  function peFix(){ const L = pe.list, max = Math.max(1, pe.b.pages || 1);
+    L.forEach((o, i) => { const lo = i ? L[i - 1].end + 1 : 1; o.start = Math.min(max, Math.max(lo, o.start)); o.end = Math.min(max, Math.max(o.start, o.end)); });
+    L.forEach(o => { if(o.w1){ o.w1.set(o.start); o.w2.set(o.end); o.len.textContent = o.end - o.start + 1; } });
+    const add = peBody.querySelector('.pe-add'); if(add) add.disabled = !!L.length && L[L.length - 1].end >= max;
+    peCheck(); }
+  function peCheck(){ document.getElementById('pe-save').disabled = !pe || pe.list.some(o => !o.name.trim()); }
+  function peRender(){
+    const b = pe.b, w = partW(pe.word), max = Math.max(1, b.pages || 1), cover = styleForBook(b).color;
+    document.getElementById('pe-what').textContent = 'Edit ' + w[1].toLowerCase() + ':';
+    pePage.querySelectorAll('#pe-kind .tab').forEach(t => t.classList.toggle('active', t.dataset.w === pe.word));
+    const at = v => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    const WH = tag => `<div class="pe-w"><div class="lw-wheel"><div></div><div></div><div></div><div></div><div></div><div></div><div></div><span class="tw-tag">${tag}</span></div></div>`;
+    peBody.innerHTML = (pe.list.length ? '' : `<div class="pe-empty">No ${w[1].toLowerCase()} yet. Add one for each part of the book, with the pages it runs over.</div>`) +
+      pe.list.map((o, i) => `<div class="pe-part" data-i="${i}"><div class="pe-top"><div class="pe-n" style="background:${cover}">${w[0]} ${i + 1}</div><button type="button" class="pe-del">Delete</button></div>` +
+        `<div class="field-card"><div class="cnt-card${o.name ? ' has' : ''}"><span class="cnt-lbl"><b>Title</b></span><input class="pe-t" autocomplete="off" value="${at(o.name)}" aria-label="Title"></div></div>` +
+        `<div class="field-card"><div class="cnt-card${o.author ? ' has' : ''}"><span class="cnt-lbl"><b>Author (optional)</b></span><input class="pe-a" autocomplete="off" value="${at(o.author)}" aria-label="Author (optional)"></div></div>` +
+        `<div class="pe-pg">${WH('START')}${WH('END')}<div class="pe-len"><b></b><small>Pages</small></div></div></div>`).join('') +
+      `<button type="button" class="pe-add">Add ${w[3]}</button>`;
+    peBody.querySelectorAll('.pe-part').forEach(c => { const o = pe.list[+c.dataset.i], [w1, w2] = c.querySelectorAll('.lw-wheel');
+      o.len = c.querySelector('.pe-len b');
+      o.w1 = peWheel(w1, max, v => { o.start = v; peFix(); }); o.w2 = peWheel(w2, max, v => { o.end = v; peFix(); });
+      c.querySelector('.pe-t').addEventListener('input', e => { o.name = e.target.value; e.target.closest('.cnt-card').classList.toggle('has', !!e.target.value); peCheck(); });
+      c.querySelector('.pe-a').addEventListener('input', e => { o.author = e.target.value; e.target.closest('.cnt-card').classList.toggle('has', !!e.target.value); }); });
+    peFix();
+  }
+  pePage.querySelector('#pe-kind').addEventListener('pointerdown', e => { const t = e.target.closest('.tab'); if(!t || !pe) return; pe.word = t.dataset.w; const top = peBody.scrollTop; peRender(); peBody.scrollTop = top; });
+  peBody.addEventListener('click', e => {
+    if(!pe) return;
+    const del = e.target.closest('.pe-del');
+    if(del){ const top = peBody.scrollTop; pe.list.splice(+del.closest('.pe-part').dataset.i, 1); peRender(); peBody.scrollTop = top; return; }
+    if(e.target.closest('.pe-add')){
+      // a new part: from the page after the last one ends, 10 pages to begin with; it needs a title before Save
+      const L = pe.list, max = Math.max(1, pe.b.pages || 1), st = L.length ? L[L.length - 1].end + 1 : 1;
+      if(st > max) return;
+      L.push({ name: '', author: '', start: st, end: Math.min(max, st + 9) }); const top = peBody.scrollTop; peRender(); peBody.scrollTop = top;
+      requestAnimationFrame(() => { const all = peBody.querySelectorAll('.pe-part'), c = all[all.length - 1]; if(c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+    }
+  });
+  document.getElementById('pe-done').addEventListener('click', () => { pePage.classList.remove('open'); pe = null; });
+  document.getElementById('pe-save').addEventListener('click', () => {
+    if(!pe || document.getElementById('pe-save').disabled) return;
+    const b = pe.b, after = pe.after;
+    b.partWord = pe.word;
+    if(pe.list.length) b.parts = pe.list.map(o => { const x = { name: o.name.trim(), start: o.start, end: o.end }; if(o.author.trim()) x.author = o.author.trim(); return x; });
+    else { delete b.parts; delete b.partSel; }
+    if(b.partSel != null && !(b.parts && b.partSel < b.parts.length)) delete b.partSel;
+    saveBooks(); pePage.classList.remove('open'); pe = null;
+    if(after) after();
+  });
 
   // target: Library's list, or Collections' list; groups: one name per book (Collections), else the sort's own groups
   // which list cards need their title wrapped: measured on one line at full size, wrapped if it doesn't fit.
@@ -14051,6 +14313,7 @@ Object.assign(ART, {
 // tape, curved like the real one) reaching to the further of where you are and the picked value; the card's fill on
 // top reaches to the nearer one. So going forward shows the new stretch dark, going back shows the stretch you'd lose.
 function paintStage(row, b){
+  if(window.__paintParts && !row.classList.contains('tape-simple')) window.__paintParts(row, b);   // a book in parts: its slices show the picked page too
   let el = row.querySelector('.br-stage');
   const tape = row.classList.contains('tape-simple'), tot = tape ? b.audioSeconds : b.pages, s = row._staged;
   const now = pct(b), f = s != null && tot ? Math.max(0, Math.min(1, s / tot)) : now;
@@ -14080,6 +14343,7 @@ const _closeRowDDStage = closeRowDD;
 closeRowDD = function(dd){
   const row = dd.previousElementSibling;
   _closeRowDDStage(dd);
+  if(dd._selOff) dd._selOff();   // a book in parts: the selector goes away, the stats card comes back
   if(row && row._staged != null && row._wheels){ row._staged = null; row._wheels.sync(true); if(row._paintConfirm) row._paintConfirm(); }
 };
 
