@@ -1971,9 +1971,9 @@
   }
   @media (prefers-reduced-motion: reduce){ .ln-star path{animation:none;} }
   /* still reading: top right, where the star goes once it's finished — a faint ring with a thick arc turning round it,
-     a tenth of the ring for each tenth of the book begun (1–10% a tenth … 91–99% the whole ring) */
+     a tenth of the ring for each 11% of the book begun (1–11% a tenth … 89–99% nine tenths) */
   .ln-due .ln-arc{position:absolute; top:3px; right:3px; width:11px; height:11px; pointer-events:none; overflow:visible; filter:drop-shadow(0 1px 1px rgba(0,0,0,.35));}
-  .ln-arc g{transform-box:view-box; transform-origin:12px 12px; animation:ln-arc 1.1s linear infinite;}
+  .ln-arc g{transform-box:view-box; transform-origin:12px 12px; animation:ln-arc 2.2s linear infinite;   /* an unhurried turn */}
   @keyframes ln-arc{to{transform:rotate(360deg);}}
   @media (prefers-reduced-motion: reduce){ .ln-arc g{animation:none;} }
   .ln-due .ln-star{position:absolute; top:3px; right:3px; width:11px; height:11px; pointer-events:none; filter:drop-shadow(0 1px 1px rgba(0,0,0,.35));}
@@ -14121,9 +14121,9 @@ closeRowDD = function(dd){
       // finished reading it (still checked out): a white star, rounded points, in the days card's top right corner
       // still reading (started, not finished): three dots, top left, lighting up one after another
       const LN_C = 2 * Math.PI * 8.4;   // (the ring's length)
-      const LN_ARC = (b, i) => { const t = Math.max(1, Math.min(10, Math.ceil(bookRead(b) / b.pages * 10)));
-        return `<svg class="ln-arc" viewBox="0 0 24 24" aria-label="${t * 10 - 9}–${t === 10 ? 99 : t * 10}% read"><circle cx="12" cy="12" r="8.4" fill="none" stroke="#fff" stroke-width="3" opacity=".3"/>` +
-          `<g style="animation-delay:${-((i * .37) % 1.1).toFixed(2)}s"><circle cx="12" cy="12" r="8.4" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" transform="rotate(-90 12 12)" stroke-dasharray="${Math.max(.01, LN_C * t / 10 - 3.2).toFixed(2)} ${LN_C.toFixed(2)}"/></g></svg>`; };
+      const LN_ARC = (b, i) => { const t = Math.max(1, Math.min(9, Math.ceil(bookRead(b) / b.pages * 100 / 11)));   // 1–99% in nine even steps of 11%; never the whole ring while still reading
+        return `<svg class="ln-arc" viewBox="0 0 24 24" aria-label="${t * 11 - 10}–${t * 11}% read"><circle cx="12" cy="12" r="8.4" fill="none" stroke="#fff" stroke-width="3" opacity=".3"/>` +
+          `<g style="animation-delay:${-((i * .74) % 2.2).toFixed(2)}s"><circle cx="12" cy="12" r="8.4" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" transform="rotate(-90 12 12)" stroke-dasharray="${Math.max(.01, LN_C * t / 10 - 3.2).toFixed(2)} ${LN_C.toFixed(2)}"/></g></svg>`; };
       const reading = b => !bookFinished(b) && bookRead(b) > 0;
       const LN_STAR = '<svg class="ln-star" viewBox="0 0 24 24" aria-label="Finished"><path d="M12 3.2l2.6 5.5 6 .8-4.4 4.1 1.1 5.9L12 16.6l-5.3 2.9 1.1-5.9-4.4-4.1 6-.8z" fill="#fff" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/></svg>';
       const F = lbSel[mode].f, S = lbSel[mode].s;
