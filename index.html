@@ -5327,19 +5327,33 @@
     ddDimSync();
     if(muts.some(m => m.target.classList && m.target.classList.contains('row-dd') && m.target.classList.contains('open'))) ddKeepSoon(); })
     .observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class', 'style'], childList: true });
-  // a drag that would carry it past the edge stops there (its wheels and buttons still work)
+  // while one is open the page's scrolling is driven here, not by the browser: a drag or a flick (with its glide) moves the page,
+  // and at the edge it simply stops — no running past and springing back. Its wheels and buttons work as ever.
+  let ddDrag = null, ddGlideAF = 0;
   const ddLive = () => document.body.classList.contains('dd-on');
-  document.addEventListener('touchstart', e => { ddTY = e.touches[0] ? e.touches[0].clientY : null; }, { passive: true });
+  const ddTo = y => { const R = ddRange(); if(!R) return false; const c = Math.max(R.min, Math.min(R.max, y)); window.scrollTo(0, c); return c !== y; };
+  const ddMine = e => ddLive() && e.target.closest && e.target.closest('.view, #dd-dim') && !e.target.closest('.lw-wheel, #play-pct-bar');
+  document.addEventListener('touchstart', e => { cancelAnimationFrame(ddGlideAF);
+    if(!ddMine(e) || !e.touches[0]){ ddDrag = null; return; }
+    ddDrag = { y: e.touches[0].clientY, s: [{ t: e.timeStamp, y: scrollY }] }; }, { passive: true });
   document.addEventListener('touchmove', e => {
-    if(!ddLive() || ddTY == null || !e.touches[0] || !(e.target.closest && e.target.closest('.view, #dd-dim'))) return;
-    const y = e.touches[0].clientY, dy = ddTY - y; ddTY = y;   // dy > 0: the page would scroll down
-    const R = ddRange(); if(!R) return;
-    if((dy > 0 && scrollY >= R.max - .5) || (dy < 0 && scrollY <= R.min + .5)) e.preventDefault();
+    if(!ddDrag || !ddLive() || !e.touches[0]) return;
+    e.preventDefault();
+    const y = e.touches[0].clientY; ddTo(scrollY + (ddDrag.y - y)); ddDrag.y = y;
+    ddDrag.s.push({ t: e.timeStamp, y: scrollY }); while(ddDrag.s.length > 1 && e.timeStamp - ddDrag.s[0].t > 100) ddDrag.s.shift();
   }, { passive: false });
+  const ddRelease = () => { if(!ddDrag) return; const a = ddDrag.s[0], b = ddDrag.s[ddDrag.s.length - 1]; ddDrag = null;
+    let v = b.t > a.t ? (b.y - a.y) / (b.t - a.t) : 0, last = null;   // px a millisecond
+    if(Math.abs(v) < .05) return;
+    const step = ts => { if(last === null){ last = ts; ddGlideAF = requestAnimationFrame(step); return; }
+      const dt = Math.min(40, ts - last); last = ts;
+      if(ddTo(scrollY + v * dt) || !ddLive()) return;   // reached the edge: a hard stop
+      v *= Math.exp(-dt / 325); if(Math.abs(v) > .02) ddGlideAF = requestAnimationFrame(step); };
+    ddGlideAF = requestAnimationFrame(step); };
+  document.addEventListener('touchend', ddRelease, { passive: true }); document.addEventListener('touchcancel', ddRelease, { passive: true });
   document.addEventListener('wheel', e => {
     if(!ddLive() || (e.target.closest && e.target.closest('.lw-wheel'))) return;
-    const R = ddRange(); if(!R) return;
-    if((e.deltaY > 0 && scrollY >= R.max - .5) || (e.deltaY < 0 && scrollY <= R.min + .5)) e.preventDefault();
+    e.preventDefault(); ddTo(scrollY + e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1));
   }, { passive: false });
   // and anything that still runs on (a flick's glide) is held at the edge
   window.addEventListener('scroll', () => {
