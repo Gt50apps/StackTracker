@@ -1070,6 +1070,18 @@
   #words-page{position:fixed; inset:0; z-index:40; background:var(--bg); display:flex; flex-direction:column;
     opacity:0; visibility:hidden; transition:opacity 180ms ease, visibility 0s linear 180ms;}
   #words-page.open{opacity:1; visibility:visible; transition:opacity 180ms ease, visibility 0s;}
+  #wd-foot > [hidden]{display:none !important;}
+  /* Cloud in full window: over everything, the book as a spine card at the top, the cloud, and Close */
+  #wd-fullwin{position:fixed; inset:0; z-index:45; background:var(--bg); display:flex; flex-direction:column; overscroll-behavior:contain; padding-top:env(safe-area-inset-top);
+    opacity:0; visibility:hidden; transition:opacity 180ms ease, visibility 0s linear 180ms;}
+  #wd-fullwin.open{opacity:1; visibility:visible; transition:opacity 180ms ease, visibility 0s;}
+  #wdf-spine{height:45px; border-width:3px; padding:0 22px; gap:2px; justify-content:center; cursor:default; margin-bottom:4px;}   /* a 45px spine card, first in the window */
+  #wdf-spine > small{position:relative; font:700 .44rem/1 Arial, sans-serif; letter-spacing:.8px; text-transform:uppercase; opacity:.85;}
+  #wdf-spine .t, #wdf-spine .a, #wdf-spine .t + .a{margin:0; padding:0;}
+  #wdf-spine .t{font:700 .74rem/1.05 Georgia, serif;}
+  #wdf-spine .a{font:italic 400 .62rem/1.05 Georgia, serif;}
+  #wdf-body{padding-top:4px; display:flex; flex-direction:column;}
+  #wdf-cloud{position:relative;}
   .lg-head > #wd-done, .lg-head > #wd-done:active{flex:0 0 25%; width:auto; height:42px; margin:0; padding:0 2px; border:0; border-radius:0; box-shadow:none;
     background:var(--cb7a2f2b, #7a2f2b); background-clip:padding-box; color:var(--cfffffff, #ffffff); border-right:3px solid var(--cb000000, #000000);
     font:700 min(.74rem, 2.95vw)/1.1 Arial, sans-serif; letter-spacing:0; text-transform:uppercase;}
@@ -1081,12 +1093,14 @@
   #wd-h #wd-auth:empty{display:none;}
   /* Cards | List together, Add Word its own card on the right */
   #wd-bar{display:flex; gap:4px; height:31px;}
-  #wd-view{flex:2 1 0; min-width:0; height:100%;}
-  #wd-addt{flex:1 1 0; min-width:0; height:100%;}
+  #wd-view{flex:3 1 0; min-width:0; height:100%;}   /* Cards | List | Cloud: three quarters, split evenly */
+  #wd-addt{flex:1 1 0; min-width:0; height:100%;}   /* Add Word: a quarter */
+  #wd-addt .tab{white-space:nowrap; overflow:hidden; text-overflow:clip; letter-spacing:0;}
   #wd-bar .tab, #wd-at .tab{padding:0; font-weight:700; text-transform:uppercase; transition:none; -webkit-tap-highlight-color:transparent;}
   #wd-at .tab{font-size:min(.66rem, 2.7vw);}
   #wd-body{display:flex; flex-direction:column; gap:4px; padding:4px 4px calc(8px + env(safe-area-inset-bottom));}
   #wd-add, #wd-res, #wd-saved{display:flex; flex-direction:column; gap:4px;}
+  #wd-saved{position:relative;}
   #wd-add[hidden], #wd-saved[hidden], #wd-foot[hidden]{display:none !important;}
   #wd-res:empty{display:none;}
   #wd-body > *, #wd-add > *, #wd-res > *, #wd-saved > *{flex:none; margin:0;}
@@ -1155,6 +1169,15 @@
   .wd-li .wd-pgsp > i{letter-spacing:0;}   /* room for a 4-digit page in the 22px between the borders */
   .wd-li .br-title{font:700 .85rem/1 Georgia, serif; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   .wd-list .row-dd.wd-li-dd{height:auto;}
+  /* the cloud: each word in a 28px card cut to fit it, packed into as few rows as will hold them all, each row stretched to the edges */
+  .wd-cloud{display:flex; flex-direction:column; gap:4px;}
+  .wd-cl-row{display:flex; gap:4px;}
+  .wd-chip{flex:none; box-sizing:border-box; height:28px; padding:0 7px; display:flex; align-items:center; justify-content:center; border:3px solid var(--cb000000, #000000); border-radius:8px;
+    position:relative; background:var(--cloth, var(--cbffffff, #ffffff)); color:var(--ds-ink, var(--ink)); font:700 .85rem/1 Georgia, serif; white-space:nowrap; overflow:hidden; pointer-events:none;}
+  .wd-chip > canvas.cloth-bg{position:absolute; inset:0; width:100%; height:100%; display:block;}   /* in the book's own cover cloth, so they stand out */
+  .wd-chip > span{position:relative; min-width:0; overflow:hidden; text-overflow:ellipsis;}
+  .wd-cl-probe{position:absolute; visibility:hidden; left:0; top:0; display:flex; gap:4px; flex-wrap:nowrap; width:max-content;}
+  .wd-cloud .row-dd.wd-li-dd{height:auto;}
   .wd-li-dd .wd-c-top{min-height:6px; padding-top:6px;}
   /* the dropdown's Words button, with how many are saved */
   .dd-words .wd-n{display:inline-flex; align-items:center; justify-content:center; min-width:16px; height:16px; margin-left:4px; padding:0 3px; border-radius:8px; box-sizing:border-box;
@@ -1636,12 +1659,12 @@
   /* the page never widens past the window, so the frozen header and footer always keep their size */
   html, body{overflow-x:clip; max-width:100%;}
   /* while any full-screen window is open the page behind it can't scroll, and a window's own scrolling stops at its ends */
-  html:has(:is(#authors-page, #backup-modal, #data-page, #dev-page, #log-page, #reads-page, #reread-modal, #sort-page, #tags-page, #timeline-page, #words-page).open,
+  html:has(:is(#authors-page, #backup-modal, #data-page, #dev-page, #log-page, #reads-page, #reread-modal, #sort-page, #tags-page, #timeline-page, #words-page, #wd-fullwin).open,
     :is(#customize-page, #wl-page, #lc-page, #lib-log, #lib-pick).active),
-  html:has(:is(#authors-page, #backup-modal, #data-page, #dev-page, #log-page, #reads-page, #reread-modal, #sort-page, #tags-page, #timeline-page, #words-page).open,
+  html:has(:is(#authors-page, #backup-modal, #data-page, #dev-page, #log-page, #reads-page, #reread-modal, #sort-page, #tags-page, #timeline-page, #words-page, #wd-fullwin).open,
     :is(#customize-page, #wl-page, #lc-page, #lib-log, #lib-pick).active) body{overflow:hidden !important; overscroll-behavior:none;}
   /* (only on the windows themselves: on every card inside, a swipe that starts on a card got stuck on that card and the list wouldn't scroll) */
-  :is(#authors-page, #backup-modal, #data-page, #dev-page, #log-page, #reads-page, #reread-modal, #sort-page, #tags-page, #timeline-page, #words-page,
+  :is(#authors-page, #backup-modal, #data-page, #dev-page, #log-page, #reads-page, #reread-modal, #sort-page, #tags-page, #timeline-page, #words-page, #wd-fullwin,
     #customize-page, #wl-page, #lc-page, #lib-log, #lib-pick){overscroll-behavior:contain;}
   /* Reading Log, Lists, Authors, Timeline and Data headers: the same strip as Add a Book —
      a brick cell on the left, the title in capitals centred on the window, an optional green cell on the right */
@@ -3945,7 +3968,7 @@
     <h2 id="wd-h"><small>Saved Words:</small><b id="wd-title"></b><em id="wd-auth"></em></h2>
     <span></span>
   </div>
-  <div class="lg-top"><div id="wd-bar"><div class="tabs" id="wd-view"><div class="tab" data-v="cards">Cards</div><div class="tab" data-v="list">List</div></div><div class="tabs" id="wd-addt"><div class="tab" data-v="add">Add Word</div></div></div></div>
+  <div class="lg-top"><div id="wd-bar"><div class="tabs" id="wd-view"><div class="tab" data-v="cards">Cards</div><div class="tab" data-v="list">List</div><div class="tab" data-v="cloud">Cloud</div></div><div class="tabs" id="wd-addt"><div class="tab" data-v="add">Add Word</div></div></div></div>
   <div class="lg-list" id="wd-body">
     <div id="wd-add" hidden>
       <div class="field-card" id="wd-find"><div class="cnt-card"><span class="cnt-lbl"><b>Search for new word</b></span><input id="wd-q" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search for new word"></div><button type="button" id="wd-look">Look Up</button></div>
@@ -3956,7 +3979,11 @@
     </div>
     <div id="wd-saved"></div>
   </div>
-  <div class="tl-foot lg-foot" id="wd-foot" hidden><button type="button" id="wd-save" class="cloth-btn" data-cloth="#2b5752" style="--cloth:#2b5752" disabled><canvas aria-hidden="true"></canvas><span class="lbl">Save Word</span></button></div>
+  <div class="tl-foot lg-foot" id="wd-foot" hidden><button type="button" id="wd-save" class="cloth-btn" data-cloth="#2b5752" style="--cloth:#2b5752" disabled><canvas aria-hidden="true"></canvas><span class="lbl">Save Word</span></button><button type="button" id="wd-full" class="cloth-btn" data-cloth="#234a5e" style="--cloth:#234a5e" hidden><canvas aria-hidden="true"></canvas><span class="lbl">View in Full Window</span></button></div>
+</div>
+<div id="wd-fullwin" role="dialog" aria-label="Words cloud">
+  <div class="lg-list" id="wdf-body"><div class="wl-card" id="wdf-spine"><canvas aria-hidden="true"></canvas><small>New words learned from:</small><span class="t" id="wdf-t"></span><span class="a" id="wdf-a"></span></div><div id="wdf-cloud"></div></div>
+  <div class="tl-foot lg-foot"><button type="button" id="wdf-close" class="cloth-btn" data-cloth="#7a2f2b" style="--cloth:#7a2f2b"><canvas aria-hidden="true"></canvas><span class="lbl">Close</span></button></div>
 </div>
 
 <script type="text/st-later" data-src="three.min.js"></script>   <!-- Three.js r128, bundled so the app works offline -->
@@ -5110,7 +5137,7 @@
   // saved on the book as b.vocab = [{ w, p, at:'top'|'mid'|'bot', t, ph, pos, def, ex }], so they go into backups with the book;
   // the meaning is kept with the word, so the lists work offline. Meanings come from the free dictionary at dictionaryapi.dev;
   // when a word isn't in it, Datamuse (datamuse.com) supplies words spelled like it, ranked here by how close they are.
-  // Tabs: Cards | List (one choice for every book, remembered; the window always opens on it) and Add Word.
+  // Tabs: Cards | List | Cloud (one choice for every book, remembered; the window always opens on it) and Add Word.
   const WD_AT = { top:'Top', mid:'Middle', bot:'Bottom' }, WD_POS = { n:'noun', v:'verb', adj:'adjective', adv:'adverb', u:'' };
   const WD_VIEW_KEY = 'stack-tracker-words-view';
   const wdEsc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]);
@@ -5118,7 +5145,7 @@
   const wdPage = document.getElementById('words-page'), wdSave = document.getElementById('wd-save'), wdQ = document.getElementById('wd-q');
   const wdAddBox = document.getElementById('wd-add'), wdSavedBox = document.getElementById('wd-saved'), wdFoot = document.getElementById('wd-foot');
   let wdBook = null, wdFound = null, wdAt = 'mid', wdAfter = null, wdPg = 1, wdBusy = false, wdView = 'cards', wdOpen = null;
-  const wdSavedView = () => { try{ return localStorage.getItem(WD_VIEW_KEY) === 'list' ? 'list' : 'cards'; }catch(e){ return 'cards'; } };
+  const wdSavedView = () => { try{ const v = localStorage.getItem(WD_VIEW_KEY); return v === 'list' || v === 'cloud' ? v : 'cards'; }catch(e){ return 'cards'; } };
   // the page wheel: the app's drum wheel, from page 1 to the book's last page
   const wdWheel = (function(w){
     const rows = [...w.querySelectorAll('div')]; let pos = 0, af = 0, hc = null, drag = null;
@@ -5153,7 +5180,8 @@
   function wdTab(v){
     const add = v === 'add';
     if(!add){ wdView = v; wdOpen = null; try{ localStorage.setItem(WD_VIEW_KEY, v); }catch(e){} }
-    wdAddBox.hidden = !add; wdSavedBox.hidden = add; wdFoot.hidden = !add;
+    wdAddBox.hidden = !add; wdSavedBox.hidden = add; wdFoot.hidden = !(add || v === 'cloud');   // the footer: Save Word on Add Word, View in Full Window on Cloud
+    wdSave.hidden = !add; document.getElementById('wd-full').hidden = v !== 'cloud';
     wdPage.querySelectorAll('#wd-bar .tab').forEach(x => x.classList.toggle('active', x.dataset.v === v));
     if(add){ wdFound = null; wdBusy = false; wdQ.value = ''; wdFields(); wdResult(); } else wdList();
     document.getElementById('wd-body').scrollTop = 0;
@@ -5174,7 +5202,7 @@
           while(tall() + 2 > t.clientHeight && f > 6){ f -= .25; t.style.fontSize = f + 'px'; t.style.lineHeight = '1.1'; } }); }   // 2px to spare: on any phone's font nothing touches or clips
       let read = 1; try{ read = Math.max(1, Math.min(Math.round(bookRead(b)) || 1, b.pages || 1)); }catch(e){}
       wdQ.value = ''; wdFields(); wdWheel.set(read); wdAtPaint();
-      wdTab(wdSavedView());   // always Cards or List, whichever was used last, even if Add Word was the last tab
+      wdTab(wdSavedView());   // always Cards, List or Cloud, whichever was used last, even if Add Word was the last tab
     }catch(err){
       wdSavedBox.hidden = false; wdSavedBox.innerHTML = `<div class="wd-note">Something went wrong opening Words: <b>${wdEsc(err && err.message || err)}</b></div>`;
     }
@@ -5187,7 +5215,7 @@
     e.stopPropagation(); e.preventDefault();
     openWordsPage(b, () => { try{ wdCount(wb, b); }catch(err){} });
   }, true);
-  function closeWordsPage(){ wdPage.classList.remove('open'); if(wdAfter) wdAfter(); wdBook = null; }
+  function closeWordsPage(){ wdFullWin.classList.remove('open'); wdPage.classList.remove('open'); if(wdAfter) wdAfter(); wdBook = null; }
   function wdFields(){ wdQ.closest('.cnt-card').classList.toggle('has', !!wdQ.value); }
   const wdAtPaint = () => wdPage.querySelectorAll('#wd-at .tab').forEach(x => x.classList.toggle('active', x.dataset.at === wdAt));
   wdQ.addEventListener('input', wdFields);
@@ -5286,6 +5314,7 @@
     const b = wdBook, list = (b.vocab || []).slice().sort((x, y) => y.p - x.p || y.t - x.t), el = wdSavedBox;
     if(!list.length){ el.innerHTML = `<div class="field-card" id="wd-empty"><span>No words saved from this book yet · tap <b>Add Word</b></span></div>`; return; }
     if(wdView === 'cards') el.innerHTML = `<div class="wd-cards">${list.map(x => wdCard(x)).join('')}</div>`;
+    else if(wdView === 'cloud') wdCloud(list, el);
     else {
       el.innerHTML = `<div class="wd-list">` + list.map(x =>
         `<div class="book-row spined wd-li${wdOpen === x.t ? ' open' : ''}" data-t="${x.t}"><div class="br-spine l wd-dots"><i>${wdDots(x.at)}</i></div><div class="br-spine r wd-pgsp"><i>${x.p}</i></div>` +
@@ -5304,6 +5333,53 @@
         clearTimeout(t); b.vocab = (b.vocab || []).filter(x => String(x.t) !== c.dataset.t); if(!b.vocab.length) delete b.vocab; saveBooks(); wdOpen = null; wdList(); });
     });
   }
+  // the cloud. Each word's card is measured to fit it (7px each side), then the words are packed into as few rows as will hold
+  // them: first-fit by longest word gives the fewest rows; then the words are dealt out again over that many rows, each longest
+  // word to the emptiest row, so the rows come out as even as possible. What's left on each row is shared out among its cards,
+  // so every row meets both edges. Just to look at: no taps, no dropdowns.
+  function wdCloudRows(ws, W, g){
+    const order = ws.map((w, i) => ({ w:Math.min(w, W), i })).sort((a, b) => b.w - a.w);
+    const ffd = [];
+    order.forEach(x => { const r = ffd.find(r => r.load + g + x.w <= W); if(r){ r.items.push(x); r.load += g + x.w; } else ffd.push({ items:[x], load:x.w }); });
+    const k = ffd.length, even = Array.from({ length:k }, () => ({ items:[], load:-g }));
+    for(const x of order){ const r = even.filter(r => r.load + g + x.w <= W).sort((a, b) => a.load - b.load)[0];
+      if(!r) return ffd; r.items.push(x); r.load += g + x.w; }
+    return even.filter(r => r.items.length);
+  }
+  function wdCloud(list, el){
+    const G = 4, chip = x => `<div class="wd-chip" data-t="${x.t}"><span>${wdEsc(x.w)}</span></div>`;
+    el.innerHTML = `<div class="wd-cl-probe">${list.map(chip).join('')}</div>`;
+    const W = el.clientWidth, ws = [...el.querySelectorAll('.wd-cl-probe .wd-chip')].map(c => Math.ceil(c.getBoundingClientRect().width));
+    const rows = wdCloudRows(ws, W, G).map(r => {
+      // longest and shortest by turns, so a row doesn't run from big to small
+      const s = r.items.slice().sort((a, b) => b.w - a.w), o = []; while(s.length){ o.push(s.shift()); if(s.length) o.push(s.pop()); }
+      return { items:o, load:r.load }; });
+    el.innerHTML = `<div class="wd-cloud">` + rows.map(r => {
+      const add = (W - r.load) / r.items.length;
+      return `<div class="wd-cl-row">` + r.items.map(x => chip(list[x.i]).replace('<div ', `<div style="width:${(x.w + add).toFixed(2)}px" `)).join('') + `</div>`; }).join('') + `</div>`;
+    el._cloudW = W;
+    const b = wdBook, hex = bookColor(b), seed = (b.title || '') + '|' + (b.author || '');
+    el.querySelectorAll('.wd-cloud .wd-chip').forEach(c => clothBehind(c, hex, seed + '|' + c.dataset.t, b.format === 'audio'));
+  }
+  // turned sideways (or the window changes width): packed again for the new width
+  if(window.ResizeObserver) new ResizeObserver(() => { if(wdBook && wdView === 'cloud' && !wdSavedBox.hidden && wdSavedBox.clientWidth && wdSavedBox._cloudW !== wdSavedBox.clientWidth) wdList(); }).observe(wdSavedBox);
+  // Cloud in full window: the book as a spine card (New words learned from: · its title · its author), then the cloud, then Close
+  const wdFullWin = document.getElementById('wd-fullwin'), wdfCloud = document.getElementById('wdf-cloud');
+  const wdfList = () => (wdBook && wdBook.vocab || []).slice().sort((x, y) => y.p - x.p || y.t - x.t);
+  document.getElementById('wd-full').addEventListener('click', () => {
+    const b = wdBook; if(!b) return;
+    const sp = document.getElementById('wdf-spine'), hex = bookColor(b), cv = sp.querySelector('canvas');
+    document.getElementById('wdf-t').textContent = b.title || 'Untitled';
+    document.getElementById('wdf-a').textContent = b.author || '';
+    sp.style.setProperty('--cloth', hex); sp.dataset.hex = hex;
+    wdFullWin.classList.add('open');
+    const list = wdfList();
+    if(list.length) wdCloud(list, wdfCloud); else wdfCloud.innerHTML = '';
+    document.getElementById('wdf-body').scrollTop = 0;
+    requestAnimationFrame(() => { if(window.BOOKPAPER){ sp.classList.toggle('lite', BOOKPAPER.lite(hex)); BOOKPAPER.draw(cv, hex, (b.title || '') + '|' + (b.author || ''), true, 6); } });
+  });
+  document.getElementById('wdf-close').addEventListener('click', () => wdFullWin.classList.remove('open'));
+  if(window.ResizeObserver) new ResizeObserver(() => { if(wdFullWin.classList.contains('open') && wdfCloud.clientWidth && wdfCloud._cloudW !== wdfCloud.clientWidth && wdfList().length) wdCloud(wdfList(), wdfCloud); }).observe(wdfCloud);
   // while a dropdown is open, everything but the header, the footer and that card (with its dropdown) is dimmed;
   // tapping the dimmed part closes it
   const ddDim = document.createElement('div'); ddDim.id = 'dd-dim'; document.body.appendChild(ddDim);
@@ -5374,7 +5450,7 @@
   // switching tabs, any tabs: what you land on starts at its top (the window's own lists too). Not for pickers like Top / Middle / Bottom,
   // nor anything inside a dropdown; picker wheels that scroll keep their place.
   const TAB_SEL = '.tab, .tl-views button, .bd-seg button';
-  const WINS = '#authors-page, #backup-modal, #data-page, #dev-page, #log-page, #reads-page, #reread-modal, #sort-page, #tags-page, #timeline-page, #words-page, #customize-page, #wl-page, #lc-page, #lib-log, #lib-pick';
+  const WINS = '#authors-page, #backup-modal, #data-page, #dev-page, #log-page, #reads-page, #reread-modal, #sort-page, #tags-page, #timeline-page, #words-page, #wd-fullwin, #customize-page, #wl-page, #lc-page, #lib-log, #lib-pick';
   const toTop = root => { if(!root) return; [root, ...root.querySelectorAll('*')].forEach(e => {
     if(e.scrollTop > 0 && !e.closest('.row-dd, .bdd') && getComputedStyle(e).scrollSnapType === 'none') e.scrollTop = 0; }); };
   document.addEventListener('click', e => {
