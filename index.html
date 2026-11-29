@@ -5361,6 +5361,23 @@
     const R = ddRange(); if(!R) return;
     if(scrollY > R.max + .5) window.scrollTo(0, R.max); else if(scrollY < R.min - .5) window.scrollTo(0, R.min);
   }, { passive: true });
+  // switching tabs, any tabs: what you land on starts at its top (the window's own lists too). Not for pickers like Top / Middle / Bottom,
+  // nor anything inside a dropdown; picker wheels that scroll keep their place.
+  const TAB_SEL = '.tab, .tl-views button, .bd-seg button';
+  const WINS = '#authors-page, #backup-modal, #data-page, #dev-page, #log-page, #reads-page, #reread-modal, #sort-page, #tags-page, #timeline-page, #words-page, #customize-page, #wl-page, #lc-page, #lib-log, #lib-pick';
+  const toTop = root => { if(!root) return; [root, ...root.querySelectorAll('*')].forEach(e => {
+    if(e.scrollTop > 0 && !e.closest('.row-dd, .bdd') && getComputedStyle(e).scrollSnapType === 'none') e.scrollTop = 0; }); };
+  document.addEventListener('click', e => {
+    const t = e.target.closest && e.target.closest(TAB_SEL);
+    if(!t || t.closest('.row-dd, .bdd, #wd-at')) return;
+    requestAnimationFrame(() => {
+      const win = t.closest(WINS);
+      if(win){ toTop(win); return; }
+      window.scrollTo(0, 0);
+      document.querySelectorAll(WINS).forEach(w => { if(w.classList.contains('open') || w.classList.contains('active')) toTop(w); });
+      toTop(document.querySelector('.view.active'));
+    });
+  });
   // a tab anywhere in the header (Shelf / List / Cards, the Library's tabs, …): any open dropdown shuts at once, dim and all
   document.addEventListener('click', e => {
     const t = e.target.closest && e.target.closest('.tab, .lb-tab, [data-mode], [data-lb]');
