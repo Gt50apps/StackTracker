@@ -1639,9 +1639,9 @@
     :is(#customize-page, #wl-page, #lc-page, #lib-log, #lib-pick).active),
   html:has(:is(#authors-page, #backup-modal, #data-page, #dev-page, #log-page, #reads-page, #reread-modal, #sort-page, #tags-page, #timeline-page, #words-page).open,
     :is(#customize-page, #wl-page, #lc-page, #lib-log, #lib-pick).active) body{overflow:hidden !important; overscroll-behavior:none;}
+  /* (only on the windows themselves: on every card inside, a swipe that starts on a card got stuck on that card and the list wouldn't scroll) */
   :is(#authors-page, #backup-modal, #data-page, #dev-page, #log-page, #reads-page, #reread-modal, #sort-page, #tags-page, #timeline-page, #words-page,
-    #customize-page, #wl-page, #lc-page, #lib-log, #lib-pick), :is(#authors-page, #backup-modal, #data-page, #dev-page, #log-page, #reads-page, #reread-modal,
-    #sort-page, #tags-page, #timeline-page, #words-page, #customize-page, #wl-page, #lc-page, #lib-log, #lib-pick) *{overscroll-behavior:contain;}
+    #customize-page, #wl-page, #lc-page, #lib-log, #lib-pick){overscroll-behavior:contain;}
   /* Reading Log, Lists, Authors, Timeline and Data headers: the same strip as Add a Book —
      a brick cell on the left, the title in capitals centred on the window, an optional green cell on the right */
   .lg-head{display:flex; align-items:stretch; gap:0; padding:env(safe-area-inset-top) 0 0; background:var(--cb000000, #000000); border-bottom:3px solid var(--cb000000, #000000);}
