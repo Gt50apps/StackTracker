@@ -1631,6 +1631,14 @@
   #app-footer, #page-panel, .tl-foot{border-bottom:3px solid var(--cb000000, #000000);}
   /* the page never widens past the window, so the frozen header and footer always keep their size */
   html, body{overflow-x:clip; max-width:100%;}
+  /* while any full-screen window is open the page behind it can't scroll, and a window's own scrolling stops at its ends */
+  html:has(:is(#authors-page, #backup-modal, #data-page, #dev-page, #log-page, #reads-page, #reread-modal, #sort-page, #tags-page, #timeline-page, #words-page).open,
+    :is(#customize-page, #wl-page, #lc-page, #lib-log, #lib-pick).active),
+  html:has(:is(#authors-page, #backup-modal, #data-page, #dev-page, #log-page, #reads-page, #reread-modal, #sort-page, #tags-page, #timeline-page, #words-page).open,
+    :is(#customize-page, #wl-page, #lc-page, #lib-log, #lib-pick).active) body{overflow:hidden !important; overscroll-behavior:none;}
+  :is(#authors-page, #backup-modal, #data-page, #dev-page, #log-page, #reads-page, #reread-modal, #sort-page, #tags-page, #timeline-page, #words-page,
+    #customize-page, #wl-page, #lc-page, #lib-log, #lib-pick), :is(#authors-page, #backup-modal, #data-page, #dev-page, #log-page, #reads-page, #reread-modal,
+    #sort-page, #tags-page, #timeline-page, #words-page, #customize-page, #wl-page, #lc-page, #lib-log, #lib-pick) *{overscroll-behavior:contain;}
   /* Reading Log, Lists, Authors, Timeline and Data headers: the same strip as Add a Book —
      a brick cell on the left, the title in capitals centred on the window, an optional green cell on the right */
   .lg-head{display:flex; align-items:stretch; gap:0; padding:env(safe-area-inset-top) 0 0; background:var(--cb000000, #000000); border-bottom:3px solid var(--cb000000, #000000);}
@@ -4132,12 +4140,14 @@
 
   const STORAGE_KEY = 'bookshelf-library-v1';
 
+  // saved words are b.vocab; v614–v617 kept them in b.words (which is the book's word count), so move any found there
+  function vocabFix(b){ if(b && Array.isArray(b.words)){ b.vocab = (Array.isArray(b.vocab) ? b.vocab : []).concat(b.words); delete b.words; } return b; }
   function loadBooks(){
     try{
       const raw = localStorage.getItem(STORAGE_KEY);
       if(raw){
         const parsed = JSON.parse(raw);
-        if(Array.isArray(parsed)) return parsed;
+        if(Array.isArray(parsed)) return parsed.map(vocabFix);
       }
     } catch(e){ /* corrupted or inaccessible storage — fall through to empty */ }
     return [];
@@ -5093,14 +5103,14 @@
     });
   }
   // ---------- Words: a book's saved words, and looking one up to save with its page and where on it ----------
-  // saved on the book as b.words = [{ w, p, at:'top'|'mid'|'bot', t, ph, pos, def, ex }], so they go into backups with the book;
+  // saved on the book as b.vocab = [{ w, p, at:'top'|'mid'|'bot', t, ph, pos, def, ex }], so they go into backups with the book;
   // the meaning is kept with the word, so the lists work offline. Meanings come from the free dictionary at dictionaryapi.dev;
   // when a word isn't in it, Datamuse (datamuse.com) supplies words spelled like it, ranked here by how close they are.
   // Tabs: Cards | List (one choice for every book, remembered; the window always opens on it) and Add Word.
   const WD_AT = { top:'Top', mid:'Middle', bot:'Bottom' }, WD_POS = { n:'noun', v:'verb', adj:'adjective', adv:'adverb', u:'' };
   const WD_VIEW_KEY = 'stack-tracker-words-view';
   const wdEsc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]);
-  function wdCount(btn, b){ const n = (b.words || []).length; btn.innerHTML = 'Words' + (n ? `<i class="wd-n">${n}</i>` : ''); }
+  function wdCount(btn, b){ const n = (b.vocab || []).length; btn.innerHTML = 'Words' + (n ? `<i class="wd-n">${n}</i>` : ''); }
   const wdPage = document.getElementById('words-page'), wdSave = document.getElementById('wd-save'), wdQ = document.getElementById('wd-q');
   const wdAddBox = document.getElementById('wd-add'), wdSavedBox = document.getElementById('wd-saved'), wdFoot = document.getElementById('wd-foot');
   let wdBook = null, wdFound = null, wdAt = 'mid', wdAfter = null, wdPg = 1, wdBusy = false, wdView = 'cards', wdOpen = null;
@@ -5150,7 +5160,7 @@
     wdBook = b; wdAfter = after; wdFound = null; wdBusy = false; wdAt = 'mid';
     wdPage.classList.add('open');
     try{
-      if(!Array.isArray(b.words)) delete b.words;
+      if(b.vocab && !Array.isArray(b.vocab)) delete b.vocab;
       document.getElementById('wd-title').textContent = b.title || 'Untitled';
       let read = 1; try{ read = Math.max(1, Math.min(Math.round(bookRead(b)) || 1, b.pages || 1)); }catch(e){}
       wdQ.value = ''; wdFields(); wdWheel.set(read); wdAtPaint();
@@ -5255,7 +5265,7 @@
     if(f.miss){ const own = ((document.getElementById('wd-own-in') || {}).value || '').trim(); w = { w:f.w, p, at:wdAt, t:Date.now(), def:own }; }
     else { const x = f.senses[f.pick]; w = { w:f.w, p, at:wdAt, t:Date.now(), ph:f.ph || '', pos:x.pos, def:x.def, ex:x.ex || '' }; }
     if(!w.ex) delete w.ex; if(!w.ph) delete w.ph; if(!w.pos) delete w.pos;
-    b.words = (b.words || []).filter(x => !(x.w === w.w && x.p === w.p)).concat(w);
+    b.vocab = (b.vocab || []).filter(x => !(x.w === w.w && x.p === w.p)).concat(w);
     saveBooks();
     wdFound = null; wdQ.value = ''; wdFields(); wdResult();
     document.getElementById('wd-info').innerHTML = `<span>Saved <b>${wdEsc(w.w)}</b> · page <b>${w.p}</b> · ${WD_AT[w.at]}</span>`;
@@ -5263,7 +5273,7 @@
   // the book's words, the latest page first (then the newest on a page): as cards, or as a list of 45px cards that open
   const wdDots = at => ['top', 'mid', 'bot'].map(k => `<b class="${k === at ? 'on' : ''}"></b>`).join('');
   function wdList(){
-    const b = wdBook, list = (b.words || []).slice().sort((x, y) => y.p - x.p || y.t - x.t), el = wdSavedBox;
+    const b = wdBook, list = (b.vocab || []).slice().sort((x, y) => y.p - x.p || y.t - x.t), el = wdSavedBox;
     if(!list.length){ el.innerHTML = `<div class="field-card" id="wd-empty"><span>No words saved from this book yet · tap <b>Add Word</b></span></div>`; return; }
     if(wdView === 'cards') el.innerHTML = `<div class="wd-cards">${list.map(x => wdCard(x)).join('')}</div>`;
     else {
@@ -5281,15 +5291,57 @@
       const del = c.querySelector('.wd-c-del'); let armed = false, t = 0;
       del.addEventListener('click', e => { e.stopPropagation();
         if(!armed){ armed = true; del.classList.add('armed'); del.textContent = 'Sure?'; t = setTimeout(() => { armed = false; del.classList.remove('armed'); del.textContent = 'Delete'; }, 3000); return; }
-        clearTimeout(t); b.words = (b.words || []).filter(x => String(x.t) !== c.dataset.t); if(!b.words.length) delete b.words; saveBooks(); wdOpen = null; wdList(); });
+        clearTimeout(t); b.vocab = (b.vocab || []).filter(x => String(x.t) !== c.dataset.t); if(!b.vocab.length) delete b.vocab; saveBooks(); wdOpen = null; wdList(); });
     });
   }
   // while a dropdown is open, everything but the header, the footer and that card (with its dropdown) is dimmed;
   // tapping the dimmed part closes it
   const ddDim = document.createElement('div'); ddDim.id = 'dd-dim'; document.body.appendChild(ddDim);
-  const ddDimSync = () => document.body.classList.toggle('dd-on', !!document.querySelector('.view.active .row-dd.open'));
+  const ddShown = () => [...document.querySelectorAll('.view.active .row-dd.open')].filter(d => d.getClientRects().length);
+  const ddDimSync = () => document.body.classList.toggle('dd-on', ddShown().length > 0);
   ddDim.addEventListener('click', () => { document.querySelectorAll('.row-dd.open').forEach(closeRowDD); });
-  if(window.MutationObserver) new MutationObserver(ddDimSync).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'], childList: true });
+  // an open dropdown (and its card) is kept between the header and the footer: opened low down, the list scrolls it up;
+  // while it fits, the page holds still; taller than the screen, it scrolls only as far as its own ends
+  let ddFitAF = 0, ddFitT = 0;
+  const ddBand = () => { const h = document.getElementById('app-header'), f = document.getElementById('app-footer');
+    const top = h && h.getClientRects().length ? Math.max(0, h.getBoundingClientRect().bottom) : 0;
+    const bot = f && f.getClientRects().length ? Math.min(innerHeight, f.getBoundingClientRect().top) : innerHeight;
+    return { top: top + 4, bot: bot - 4 }; };
+  const ddBlock = dd => { const row = dd.previousElementSibling, r = (row || dd).getBoundingClientRect(), d = dd.getBoundingClientRect();
+    const h = parseFloat(dd.style.height) || d.height; return { top: r.top, bot: d.top + h }; };
+  function ddKeep(smooth){
+    const dd = ddShown().pop(); document.documentElement.classList.remove('dd-fits'); if(!dd) return;
+    const b = ddBand(), k = ddBlock(dd), room = b.bot - b.top, tall = k.bot - k.top;
+    let dy = 0;
+    if(tall <= room){ if(k.bot > b.bot) dy = k.bot - b.bot; else if(k.top < b.top) dy = k.top - b.top; }
+    else { if(k.top > b.top) dy = k.top - b.top; else if(k.bot < b.bot) dy = k.bot - b.bot; }
+    if(Math.abs(dy) > 1) window.scrollBy({ top: dy, behavior: smooth ? 'smooth' : 'auto' });
+    document.documentElement.classList.toggle('dd-fits', tall <= room);
+  }
+  const ddKeepSoon = () => { cancelAnimationFrame(ddFitAF); ddFitAF = requestAnimationFrame(() => ddKeep(true)); clearTimeout(ddFitT); ddFitT = setTimeout(() => ddKeep(true), 380); };
+  if(window.MutationObserver) new MutationObserver(muts => {
+    muts = muts.filter(m => m.attributeName !== 'style' || (m.target.classList && m.target.classList.contains('row-dd')));   // (wheels restyle every frame: not those)
+    if(!muts.length) return;
+    ddDimSync();
+    if(muts.some(m => m.target.classList && m.target.classList.contains('row-dd') && m.target.classList.contains('open'))) ddKeepSoon();
+    else if(!document.body.classList.contains('dd-on')) document.documentElement.classList.remove('dd-fits'); })
+    .observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class', 'style'], childList: true });
+  // the page holds still while an open dropdown fits on screen (its wheels and buttons still work)
+  const ddHold = e => { if(document.documentElement.classList.contains('dd-fits') && document.body.classList.contains('dd-on') && e.target.closest && e.target.closest('.view, #dd-dim')) e.preventDefault(); };
+  document.addEventListener('touchmove', ddHold, { passive: false });
+  document.addEventListener('wheel', e => { if(!e.target.closest('.lw-wheel')) ddHold(e); }, { passive: false });
+  // taller than the screen: the page scrolls, but no further than the dropdown's own ends
+  window.addEventListener('scroll', () => { if(document.body.classList.contains('dd-on') && !document.documentElement.classList.contains('dd-fits')){
+    const dd = ddShown().pop(); if(!dd) return; const b = ddBand(), k = ddBlock(dd);
+    if(k.top > b.top + 1) window.scrollBy(0, k.top - b.top); else if(k.bot < b.bot - 1) window.scrollBy(0, k.bot - b.bot); } }, { passive: true });
+  // a tab anywhere in the header (Shelf / List / Cards, the Library's tabs, …): any open dropdown shuts at once, dim and all
+  document.addEventListener('click', e => {
+    const t = e.target.closest && e.target.closest('.tab, .lb-tab, [data-mode], [data-lb]');
+    if(!t || t.closest('.row-dd, .view') || !t.closest('#app-header, #app-footer')) return;
+    document.querySelectorAll('.view .row-dd.open').forEach(dd => { dd.style.transition = 'none'; closeRowDD(dd); dd.offsetHeight; dd.style.transition = '';
+      [dd, dd.previousElementSibling].forEach(x => { if(x){ clearTimeout(x._liftT); x.classList.remove('dd-lift'); } }); });
+    ddDimSync();
+  }, true);
   function closeRowDD(dd){
     const row = dd.previousElementSibling;
     [dd, row].forEach(e => { if(!e) return; e.classList.add('dd-lift'); clearTimeout(e._liftT); e._liftT = setTimeout(() => e.classList.remove('dd-lift'), 340); });
@@ -10105,8 +10157,9 @@
         if(spec.cut){ const q = Math.max(0, Math.min(1, (y + 16 * .45) / (16 * .25))); op *= q * q * (3 - 2 * q); }
         row.style.opacity = op.toFixed(3); }); }
     function commit(){ if(!spec.wrap){ const n = spec.count(), c = Math.max(0, Math.min(n - 1, pos)); if(c !== pos){ pos = c; hit = true; } } spec.set(val(pos)); render(); }
-    function snap(){ const from = pos, to = Math.round(from); let st = null;
-      const f = ts => { if(st === null) st = ts; const t = Math.min(1, (ts - st) / 110); pos = from + (to - from) * (1 - Math.pow(1 - t, 3)); commit();
+    let shift = 0;   // how far a carry has moved the wheel under a running snap
+    function snap(){ const from = pos, to = Math.round(from), s0 = shift; let st = null;
+      const f = ts => { if(st === null) st = ts; const t = Math.min(1, (ts - st) / 110); pos = from + (to - from) * (1 - Math.pow(1 - t, 3)) + (shift - s0); commit();
         if(t < 1) af = requestAnimationFrame(f); else { pos = spec.get(); render(); } };
       af = requestAnimationFrame(f); }
     function glide(v){ if(Math.abs(v) < 2){ snap(); return; } let last = null;
@@ -10122,19 +10175,28 @@
       const v = b.t > a.t ? -((b.y - a.y) / (b.t - a.t)) * 1000 / 16 : 0; drag = null; glide(v); };
     w.addEventListener('pointerup', up); w.addEventListener('pointercancel', up);
     w.addEventListener('wheel', e => { e.preventDefault(); cancelAnimationFrame(af); pos = Math.round(pos) + (e.deltaY > 0 ? 1 : -1); commit(); snap(); }, { passive: false });
-    return () => { cancelAnimationFrame(af); pos = spec.get(); render(); };
+    // soft: a carry changed the value under the wheel; it moves to match without stopping a flick or a drag
+    return soft => { if(soft){ const np = spec.get() + (pos - Math.round(pos)), d = np - pos; if(drag) drag.pos += d; shift += d; pos = np; render(); return; }
+      cancelAnimationFrame(af); pos = spec.get(); render(); };
   }
   // one date on three wheels, kept in a yyyy-mm-dd input; returns a sync (call it after the input's value is set)
   function dateSet(set, inp, changed, yr){   // (yr: { y0, n } for a wider span of years, shown in full)
     const y0 = yr ? yr.y0 : Y0, yn = yr ? yr.n : YN;
     const st = () => { const [y, m, d] = (inp.value || ymdOf(Date.now())).split('-').map(Number); return { y, m: m - 1, d }; };
-    const put = (o, again) => { o.d = Math.min(o.d, dim(o.y, o.m)); inp.value = o.y + '-' + String(o.m + 1).padStart(2, '0') + '-' + String(o.d).padStart(2, '0');
-      if(changed) changed(); if(again) syncs[1](); };   // (the day wheel, when its month's length changed)
+    // a day past the month's end goes on into the next month (and back the same way); a month past December, into the next year
+    const roll = (o, dm) => { o.m += dm; if(o.m > 11){ o.m = 0; o.y++; } if(o.m < 0){ o.m = 11; o.y--; }
+      if(o.y < y0 || o.y > y0 + yn - 1){ o.y = Math.max(y0, Math.min(y0 + yn - 1, o.y)); } };
+    const put = o => { o.d = Math.max(1, Math.min(o.d, dim(o.y, o.m))); inp.value = o.y + '-' + String(o.m + 1).padStart(2, '0') + '-' + String(o.d).padStart(2, '0');
+      syncs.forEach(f => f && f(true));   // every wheel follows (a carry moves the month and year; a month's length moves the day wheel)
+      if(changed) changed(); };
     const W = k => set.querySelector(`.lw-wheel[data-k="${k}"]`);
     const syncs = [
-      dateWheel(W('m'), { count: () => 12, wrap: true, text: i => MON[i], get: () => st().m, set: i => { const o = st(); if(o.m === i) return; o.m = i; put(o, true); } }),
-      dateWheel(W('d'), { cut: true, count: () => { const o = st(); return dim(o.y, o.m); }, wrap: true, text: i => String(i + 1), get: () => st().d - 1, set: i => { const o = st(); if(o.d === i + 1) return; o.d = i + 1; put(o); } }),
-      dateWheel(W('y'), { count: () => yn, wrap: false, text: i => yr ? String(y0 + i) : '’' + String(i).padStart(2, '0'), get: () => st().y - y0, set: i => { const o = st(); if(o.y === y0 + i) return; o.y = y0 + i; put(o, true); } })];
+      dateWheel(W('m'), { count: () => 12, wrap: true, text: i => MON[i], get: () => st().m, set: i => { const o = st(); if(o.m === i) return;
+        if(o.m === 11 && i === 0) roll(o, 1); else if(o.m === 0 && i === 11) roll(o, -1); else o.m = i; put(o); } }),
+      dateWheel(W('d'), { cut: true, count: () => { const o = st(); return dim(o.y, o.m); }, wrap: true, text: i => String(i + 1), get: () => st().d - 1, set: i => { const o = st(), p = o.d - 1, n = dim(o.y, o.m); if(p === i) return;
+        if(p - i > n / 2) roll(o, 1); else if(i - p > n / 2){ roll(o, -1); o.d = dim(o.y, o.m) - (n - 1 - i); put(o); return; }
+        o.d = i + 1; put(o); } }),
+      dateWheel(W('y'), { count: () => yn, wrap: false, text: i => yr ? String(y0 + i) : '’' + String(i).padStart(2, '0'), get: () => st().y - y0, set: i => { const o = st(); if(o.y === y0 + i) return; o.y = y0 + i; put(o); } })];
     return () => syncs.forEach(f => f());
   }
   window.__dateSet = dateSet; window.__dateWheel = dateWheel;
@@ -11533,7 +11595,7 @@
       b[name] = v;
     }
     if(!Array.isArray(b.tags)) b.tags = [];
-    return b;
+    return vocabFix(b);
   }
   function exportJSON(){
     return JSON.stringify(Object.assign({ app:'stack-tracker', version:3, exported:new Date().toISOString(), books: books.map(packBook) }, window.devState ? { dev: window.devState() } : {}, window.wishState ? { wishlist: window.wishState() } : {}), null, 2);
