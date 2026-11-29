@@ -5391,6 +5391,21 @@
     }
     return best;
   }
+  // the word cards' colour: the book's opposite, as near as the colours you can choose get to it. The opposite is taken
+  // across the colour wheel at the same lightness (a near-grey swaps light for dark instead), then the closest of the cover
+  // colours (a tape's shells, for an audiobook) is used, never the book's own colour.
+  function wdOpposite(b){
+    const lab = h => { const [r, g, bl] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4);
+      const f = t => t > .008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116, x = f((r * .4124 + g * .3576 + bl * .1805) / .95047), y = f(r * .2126 + g * .7152 + bl * .0722), z = f((r * .0193 + g * .1192 + bl * .9505) / 1.08883);
+      return [116 * y - 16, 500 * (x - y), 200 * (y - z)]; };
+    try{
+      const own = bookColor(b), [L, A, B] = lab(own), o = Math.hypot(A, B) < 8 ? [100 - L, -A, -B] : [L, -A, -B];
+      const set = (b.format === 'audio' ? TAPE_SHELLS : COVER_COLOR_PRESETS).map(x => THEME.show(x.hex)).filter(h => h.toLowerCase() !== own.toLowerCase());
+      let best = own, bd = Infinity;
+      set.forEach(h => { const q = lab(h), d = Math.hypot(o[0] - q[0], (o[1] - q[1]) * 1.2, (o[2] - q[2]) * 1.2); if(d < bd){ bd = d; best = h; } });
+      return best;
+    }catch(e){ return bookColor(b); }
+  }
   function wdCloud(list, el){
     const G = 4, chip = x => `<div class="wd-chip" data-t="${x.t}"><span>${wdEsc(x.w)}</span></div>`;
     el.innerHTML = `<div class="wd-cl-probe">${list.map(chip).join('')}</div>`;
@@ -5400,7 +5415,7 @@
       const add = (W - r.load) / r.items.length;
       return `<div class="wd-cl-row">` + r.items.map(x => chip(list[x.i]).replace('<div ', `<div style="width:${(x.w + add).toFixed(2)}px" `)).join('') + `</div>`; }).join('') + `</div>`;
     el._cloudW = W;
-    const b = wdBook, hex = bookColor(b), seed = (b.title || '') + '|' + (b.author || '');
+    const b = wdBook, hex = wdOpposite(b), seed = (b.title || '') + '|' + (b.author || '');
     el.querySelectorAll('.wd-cloud .wd-chip').forEach(c => clothBehind(c, hex, seed + '|' + c.dataset.t, b.format === 'audio'));
   }
   // turned sideways (or the window changes width): packed again for the new width
