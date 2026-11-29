@@ -1076,6 +1076,8 @@
   .lg-head > h2#wd-h{flex-direction:column !important; justify-content:flex-start !important; align-items:stretch !important; padding-top:3px !important; padding-bottom:2px !important; gap:0;}
   #wd-h small{flex:none; display:block; text-align:center; font:700 .48rem/1 Arial, sans-serif; letter-spacing:.8px; color:var(--muted);}
   #wd-h b{flex:1; min-height:0; display:flex; align-items:center; justify-content:center; text-align:center; font:700 min(.74rem, 2.95vw)/1.1 Arial, sans-serif; white-space:normal; overflow:hidden;}
+  #wd-h #wd-auth{flex:none; display:block; text-transform:none; letter-spacing:.2px; text-align:center; font:italic min(.66rem, 2.8vw)/1 Georgia, 'Times New Roman', serif; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}   /* the author, under the title */
+  #wd-h #wd-auth:empty{display:none;}
   /* Cards | List together, Add Word its own card on the right */
   #wd-bar{display:flex; gap:4px; height:31px;}
   #wd-view{flex:2 1 0; min-width:0; height:100%;}
@@ -3939,7 +3941,7 @@
 <div id="words-page" role="dialog" aria-label="Words">
   <div class="lg-head" style="--hw:25%">
     <button type="button" id="wd-done">Close</button>
-    <h2 id="wd-h"><small>Saved Words:</small><b id="wd-title"></b></h2>
+    <h2 id="wd-h"><small>Saved Words:</small><b id="wd-title"></b><em id="wd-auth"></em></h2>
     <span></span>
   </div>
   <div class="lg-top"><div id="wd-bar"><div class="tabs" id="wd-view"><div class="tab" data-v="cards">Cards</div><div class="tab" data-v="list">List</div></div><div class="tabs" id="wd-addt"><div class="tab" data-v="add">Add Word</div></div></div></div>
@@ -5163,6 +5165,12 @@
     try{
       if(b.vocab && !Array.isArray(b.vocab)) delete b.vocab;
       document.getElementById('wd-title').textContent = b.title || 'Untitled';
+      document.getElementById('wd-auth').textContent = b.author || '';
+      // a long title shrinks until all of it shows (no clipped letters), with the label and author still in place
+      { const t = document.getElementById('wd-title'); t.style.fontSize = ''; t.style.lineHeight = '';
+        requestAnimationFrame(() => { let f = parseFloat(getComputedStyle(t).fontSize);
+          const tall = () => { const r = document.createRange(); r.selectNodeContents(t); return r.getBoundingClientRect().height; };
+          while(tall() + 2 > t.clientHeight && f > 6){ f -= .25; t.style.fontSize = f + 'px'; t.style.lineHeight = '1.1'; } }); }   // 2px to spare: on any phone's font nothing touches or clips
       let read = 1; try{ read = Math.max(1, Math.min(Math.round(bookRead(b)) || 1, b.pages || 1)); }catch(e){}
       wdQ.value = ''; wdFields(); wdWheel.set(read); wdAtPaint();
       wdTab(wdSavedView());   // always Cards or List, whichever was used last, even if Add Word was the last tab
