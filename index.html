@@ -1075,7 +1075,7 @@
   #wd-fullwin{position:fixed; inset:0; z-index:45; background:var(--bg); display:flex; flex-direction:column; overscroll-behavior:contain; padding-top:env(safe-area-inset-top);
     opacity:0; visibility:hidden; transition:opacity 180ms ease, visibility 0s linear 180ms;}
   #wd-fullwin.open{opacity:1; visibility:visible; transition:opacity 180ms ease, visibility 0s;}
-  /* ---- a book in parts (volumes, books or stories): page ranges within the book ---- */
+  /* ---- a book in parts (volumes or books): page ranges within the book ---- */
   /* the list card, one part picked: every part's slice joined between the spines (3px black between), the picked one 64% wide
      with its title, author, pages and percent; the rest share what's left, narrower the more there are */
   .book-row .br-parts{position:absolute; left:16px; right:16px; top:0; bottom:0; z-index:1; display:flex; gap:3px; background:var(--cb000000, #000000);}
@@ -1108,6 +1108,12 @@
   .dd-pnums .tab.active > span{background:var(--cb000000, #000000); color:var(--cfffffff, #ffffff);}
   .dd-pnums .tab.active.done > span{background:var(--cbffffff, #ffffff); color:var(--ink);}
   .dd-pnums.many .tab > span{padding:0 1px; min-width:13px; height:13px; font-size:.48rem; letter-spacing:-.3px;}
+  /* more than 15 parts: 1px lines between them (here and on the card); too narrow for their numbers, only the picked one shows
+     its dot, spilling over its neighbours if it must */
+  .dd-pnums.thin, .book-row .br-parts.thin{gap:1px;}
+  .dd-psel .tab{min-width:0; overflow:hidden;}
+  .dd-pnums.crowd .tab:not(.active) > span{display:none;}
+  .dd-pnums.crowd .tab.active{overflow:visible; position:relative; z-index:1;}
   .dd-pnums .pn-none{flex:1; display:flex; align-items:center; justify-content:center; background:var(--cbffffff, #ffffff); font:700 .52rem/1 Arial, sans-serif; letter-spacing:.5px; color:var(--muted); text-transform:uppercase;}
   .dd-acts .dd-parts.on{background:var(--ink-bg, var(--ink)); color:var(--cfffffff, #ffffff);}
   /* the parts editor: Volumes | Books | Stories, then each part's title, author, and first and last page on wheels */
@@ -1124,6 +1130,10 @@
   .pe-del{flex:0 0 84px; height:24px; margin:0; padding:0; border:3px solid var(--cb000000, #000000); border-radius:8px; background:var(--cbffffff, #ffffff); background-image:none; box-shadow:none;
     color:var(--cfaa3333, #aa3333); font:700 .58rem/1 Arial, sans-serif; letter-spacing:.8px; text-transform:uppercase;}
   .pe-part .field-card{margin:0;}
+  /* a part's author: the Add Book window's card, First Name | Last Name | Author List in thirds */
+  .pe-auth{position:relative; grid-template-columns:repeat(3, minmax(0, 1fr)) !important;}
+  .pe-auth::before, .pe-auth::after{content:''; position:absolute; top:0; bottom:0; width:3px; margin-left:-1.5px; background:var(--cb000000, #000000); pointer-events:none; z-index:2;}
+  .pe-auth::before{left:33.333%;} .pe-auth::after{left:66.667%;}
   .pe-pg{display:flex; gap:4px; height:45px;}
   .pe-w{flex:1 1 0; min-width:0; height:100%; box-sizing:border-box; border:3px solid var(--cb000000, #000000); border-radius:8px; background:var(--cbffffff, #ffffff);}
   .pe-len{flex:0 0 72px; box-sizing:border-box; border:3px solid var(--cb000000, #000000); border-radius:8px; background:var(--cbffffff, #ffffff); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;}
@@ -4051,7 +4061,7 @@
     <h2 id="pe-h"><small id="pe-what">Edit volumes:</small><b id="pe-title"></b></h2>
     <span></span>
   </div>
-  <div class="lg-top"><div class="tabs" id="pe-kind"><div class="tab" data-w="Vol">Volumes</div><div class="tab" data-w="Book">Books</div><div class="tab" data-w="Story">Stories</div></div></div>
+  <div class="lg-top"><div class="tabs" id="pe-kind"><div class="tab" data-w="Vol">Volumes</div><div class="tab" data-w="Book">Books</div></div></div>
   <div class="lg-list" id="pe-body"></div>
   <div class="tl-foot lg-foot"><button type="button" id="pe-save" class="cloth-btn" data-cloth="#2b5752" style="--cloth:#2b5752"><canvas aria-hidden="true"></canvas><span class="lbl">Save</span></button></div>
 </div>
@@ -5843,11 +5853,11 @@
     return dd;
   }
 
-  // ---------- a book in parts: volumes, books or stories, each a page range within the book ----------
+  // ---------- a book in parts: volumes or books, each a page range within the book ----------
   window.__paintParts = paintParts;   // (for the staged-page painter, outside)
-  // (b.parts: [{ name, author, start, end }]; b.partWord: Vol / Book / Story; b.partSel: the part picked, or none for Whole.
+  // (b.parts: [{ name, author, start, end }]; b.partWord: Vol / Book (an old Story counts as Book); b.partSel: the part picked, or none for Whole.
   //  The book's own page is the progress: a part is as far read as the book's page is into its range.)
-  function partW(w){ const L = [['Vol', 'Volumes', 'Vols', 'Volume'], ['Book', 'Books', 'Books', 'Book'], ['Story', 'Stories', 'Stories', 'Story']]; return L.find(x => x[0] === w) || L[0]; }   // (functions, not consts: the list can paint before this line runs)
+  function partW(w){ const L = [['Vol', 'Volumes', 'Volumes', 'Volume'], ['Book', 'Books', 'Books', 'Book']]; return w === 'Story' ? L[1] : L.find(x => x[0] === w) || L[0]; }   // (stories are just books)   // (functions, not consts: the list can paint before this line runs)
   function hasParts(b){ return !!b && b.format !== 'audio' && Array.isArray(b.parts) && b.parts.length > 0; }
   function partSel(b){ return hasParts(b) && Number.isInteger(b.partSel) && b.partSel >= 0 && b.partSel < b.parts.length ? b.partSel : null; }
   function partRead(P, v){ return Math.max(0, Math.min(P.end - P.start + 1, v - (P.start - 1))); }
@@ -5856,7 +5866,7 @@
     row._partBusy = true; clearTimeout(row._partT); row._partT = setTimeout(() => { row._partBusy = false; }, ms);
   }
   // the slices that aren't picked share 36% of the card: under 12px each they drop their numbers
-  function partTiny(ov, n){ const bw = ov.clientWidth; if(bw) ov.classList.toggle('tiny', (bw * .36 - 3 * (n - 1)) / Math.max(1, n - 1) < 12); }
+  function partTiny(ov, n){ const bw = ov.clientWidth, g = n > 15 ? 1 : 3; ov.classList.toggle('thin', n > 15); if(bw) ov.classList.toggle('tiny', (bw * .36 - g * (n - 1)) / Math.max(1, n - 1) < 12); }
   function fitPartTitles(ov){ ov.querySelectorAll('.bp.sel .bp-t').forEach(t => { t.style.fontSize = ''; if(!t.offsetWidth) return;
     let f = parseFloat(getComputedStyle(t).fontSize); while(t.scrollHeight > t.clientHeight + 1 && f > 9){ f -= .5; t.style.fontSize = f + 'px'; } }); }
   function paintParts(row, b){
@@ -5872,7 +5882,7 @@
       row.querySelector('.br-spine.l').before(ov);
       if(window.ResizeObserver){ let lw = 0; new ResizeObserver(es => { const w = Math.round(es[0].contentRect.width); if(w && w !== lw){ lw = w; partTiny(ov, b.parts.length); if(!ov.classList.contains('moving')) fitPartTitles(ov); } }).observe(ov); }   // fitted once it has a width
       ov.querySelectorAll('.bp').forEach(el => { const P = b.parts[+el.dataset.i];
-        el.querySelector('.bp-t').textContent = P.name || ''; el.querySelector('.bp-a').textContent = P.author || b.author || '';
+        el.querySelector('.bp-t').textContent = P.name || ''; el.querySelector('.bp-a').textContent = (b.partWord !== 'Vol' && b.partWord && P.author) || b.author || '';   // volumes: always the book's author
         paintPageFill(el.querySelector('.bp-ghost'), tone, false, b.seed); });
     }
     // a different part picked: the words step out now and come back once the widths have settled
@@ -5907,10 +5917,11 @@
       sel.style.setProperty('--pcover', cover); sel.style.setProperty('--pdone', mixHex(cover, '#000000', .6));
       sel.querySelector('.dd-pwhole .tab').classList.toggle('active', ps == null);
       const nums = sel.querySelector('.dd-pnums'), P = hasParts(b) ? b.parts : [];
-      nums.classList.toggle('many', P.length > 8);
+      nums.classList.toggle('many', P.length > 8); nums.classList.toggle('thin', P.length > 15);
       nums.innerHTML = P.length ? P.map((x, i) => { const len = x.end - x.start + 1, r = partRead(x, v);
         return `<div class="tab${r >= len ? ' done' : r > 0 ? ' reading' : ''}${i === ps ? ' active' : ''}" data-v="${i}"><span>${P.length > 3 ? i + 1 : w[0] + ' ' + (i + 1)}</span></div>`; }).join('')
         : `<span class="pn-none">No ${w[1].toLowerCase()} yet: Edit</span>`;
+      const g = P.length > 15 ? 1 : 3; nums.classList.toggle('crowd', P.length > 0 && nums.clientWidth > 0 && (nums.clientWidth - 6 - g * (P.length - 1)) / P.length < 15);
     };
     dd._paintSel = paintSel;
     const show = on => { sel.hidden = !on; stats.hidden = on; pa.hidden = !on; tog.classList.toggle('on', on); if(on) paintSel(); fit(); };
@@ -5966,7 +5977,7 @@
     return { set(p){ cancelAnimationFrame(af); pos = p - 1; clamp(); } };
   }
   function openPartsEditor(b, after){
-    pe = { b, after, word: b.partWord || 'Vol', list: (hasParts(b) ? b.parts : []).map(x => ({ name: x.name || '', author: x.author || '', start: x.start, end: x.end })) };
+    pe = { b, after, word: b.partWord === 'Story' ? 'Book' : b.partWord || 'Vol', list: (hasParts(b) ? b.parts : []).map(x => ({ name: x.name || '', af: typeof x.authorLast === 'string' ? (x.authorFirst || '') : '', al: typeof x.authorLast === 'string' ? x.authorLast : (x.author || ''), start: x.start, end: x.end })) };
     document.getElementById('pe-title').textContent = b.title || 'Untitled';
     peRender(); peBody.scrollTop = 0; pePage.classList.add('open');
   }
@@ -5987,14 +5998,24 @@
     peBody.innerHTML = (pe.list.length ? '' : `<div class="pe-empty">No ${w[1].toLowerCase()} yet. Add one for each part of the book, with the pages it runs over.</div>`) +
       pe.list.map((o, i) => `<div class="pe-part" data-i="${i}"><div class="pe-top"><div class="pe-n" style="background:${cover}">${w[0]} ${i + 1}</div><button type="button" class="pe-del">Delete</button></div>` +
         `<div class="field-card"><div class="cnt-card${o.name ? ' has' : ''}"><span class="cnt-lbl"><b>Title</b></span><input class="pe-t" autocomplete="off" value="${at(o.name)}" aria-label="Title"></div></div>` +
-        `<div class="field-card"><div class="cnt-card${o.author ? ' has' : ''}"><span class="cnt-lbl"><b>Author (optional)</b></span><input class="pe-a" autocomplete="off" value="${at(o.author)}" aria-label="Author (optional)"></div></div>` +
+        (pe.word === 'Vol' ? '' : `<div class="field-card split pe-auth"><div class="fc-half cnt-card${o.af ? ' has' : ''}"><span class="cnt-lbl"><b>First</b> <b>Name</b></span><input class="pe-af" autocomplete="off" value="${at(o.af)}" aria-label="Author first name"></div>` +
+          `<div class="fc-half cnt-card${o.al ? ' has' : ''}"><span class="cnt-lbl"><b>Last</b> <b>Name</b></span><input class="pe-al" autocomplete="off" value="${at(o.al)}" aria-label="Author last name"></div>` +
+          `<button type="button" class="fc-more pe-amore" aria-label="Open author list">Author List</button></div>`) +
         `<div class="pe-pg">${WH('START')}${WH('END')}<div class="pe-len"><b></b><small>Pages</small></div></div></div>`).join('') +
       `<button type="button" class="pe-add">Add ${w[3]}</button>`;
     peBody.querySelectorAll('.pe-part').forEach(c => { const o = pe.list[+c.dataset.i], [w1, w2] = c.querySelectorAll('.lw-wheel');
       o.len = c.querySelector('.pe-len b');
       o.w1 = peWheel(w1, max, v => { o.start = v; peFix(); }); o.w2 = peWheel(w2, max, v => { o.end = v; peFix(); });
       c.querySelector('.pe-t').addEventListener('input', e => { o.name = e.target.value; e.target.closest('.cnt-card').classList.toggle('has', !!e.target.value); peCheck(); });
-      c.querySelector('.pe-a').addEventListener('input', e => { o.author = e.target.value; e.target.closest('.cnt-card').classList.toggle('has', !!e.target.value); }); });
+      // its author, as in Add Book: first and last name, or picked from the Author List (the same window)
+      const fill = () => { const f = c.querySelector('.pe-af'), l = c.querySelector('.pe-al'); if(!f) return;
+        f.value = o.af; l.value = o.al; f.closest('.cnt-card').classList.toggle('has', !!o.af); l.closest('.cnt-card').classList.toggle('has', !!o.al); };
+      c.querySelectorAll('.pe-af, .pe-al').forEach(inp => inp.addEventListener('input', () => { o[inp.classList.contains('pe-af') ? 'af' : 'al'] = inp.value; inp.closest('.cnt-card').classList.toggle('has', !!inp.value); }));
+      const more = c.querySelector('.pe-amore');
+      if(more) more.addEventListener('click', e => { e.stopPropagation(); if(!window.__openAuthors) return;
+        window.__openAuthors([o.af.trim(), o.al.trim()].filter(Boolean).join(' '), had => { const has = had && typeof had.authorLast === 'string';
+          o.af = has ? (had.authorFirst || '') : ''; o.al = has ? had.authorLast : ((had && had.author) || ''); fill(); }); });
+    });
     peFix();
   }
   pePage.querySelector('#pe-kind').addEventListener('pointerdown', e => { const t = e.target.closest('.tab'); if(!t || !pe) return; pe.word = t.dataset.w; const top = peBody.scrollTop; peRender(); peBody.scrollTop = top; });
@@ -6006,7 +6027,7 @@
       // a new part: from the page after the last one ends, 10 pages to begin with; it needs a title before Save
       const L = pe.list, max = Math.max(1, pe.b.pages || 1), st = L.length ? L[L.length - 1].end + 1 : 1;
       if(st > max) return;
-      L.push({ name: '', author: '', start: st, end: Math.min(max, st + 9) }); const top = peBody.scrollTop; peRender(); peBody.scrollTop = top;
+      L.push({ name: '', af: '', al: '', start: st, end: Math.min(max, st + 9) }); const top = peBody.scrollTop; peRender(); peBody.scrollTop = top;
       requestAnimationFrame(() => { const all = peBody.querySelectorAll('.pe-part'), c = all[all.length - 1]; if(c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
     }
   });
@@ -6015,7 +6036,8 @@
     if(!pe || document.getElementById('pe-save').disabled) return;
     const b = pe.b, after = pe.after;
     b.partWord = pe.word;
-    if(pe.list.length) b.parts = pe.list.map(o => { const x = { name: o.name.trim(), start: o.start, end: o.end }; if(o.author.trim()) x.author = o.author.trim(); return x; });
+    if(pe.list.length) b.parts = pe.list.map(o => { const x = { name: o.name.trim(), start: o.start, end: o.end }; const au = [o.af.trim(), o.al.trim()].filter(Boolean).join(' ');
+      if(pe.word !== 'Vol' && au){ x.author = au; x.authorFirst = o.af.trim(); x.authorLast = o.al.trim(); } return x; });   // volumes: the book's own author
     else { delete b.parts; delete b.partSel; }
     if(b.partSel != null && !(b.parts && b.partSel < b.parts.length)) delete b.partSel;
     saveBooks(); pePage.classList.remove('open'); pe = null;
