@@ -3177,50 +3177,52 @@
     order.forEach((idx, j) => slides[idx].style.animationDelay = (330 + j * 50) + 'ms');
     // once a book has landed it is set down for good, so nothing the loading app does can make it flicker
     el.querySelectorAll('.sp-spine').forEach(b => b.addEventListener('animationend', () => b.classList.add('landed'), {once: true}));
-    // ===== one splash: Explode, timed to 5 seconds (everything clear by 4.52 s, the fade at 4.6 s, gone at 5 s)
-    // the fade to the app, and the splash taken away: ready-made, so they happen on time even while the app is busy
-    // building behind it
-    function fadeOut(list){
-      document.body.classList.add('splashing');
-      later(() => document.body.classList.remove('splashing'), 4350);   // (at the latest)
-      list.push(el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, delay: 4600, easing: 'ease', fill: 'forwards' }));
-      later(() => { el.style.pointerEvents = 'none'; }, 4600);
-      later(() => { list.forEach(a => { try{ a.cancel(); }catch(e){} }); el.remove(); if(window.__runApp) window.__runApp(); flushAfter(); }, 5000);
+    // ===== one splash: Explode. Books in (0–0.7 s), full shelves, then the explosion (3 s), then the fade (0.4 s).
+    // The app is built and drawn behind the full shelves, and the explosion waits until it's done: building and drawing
+    // the app is heavy, and if it happened mid-explosion the phone could stall a moment and skip ahead. On a quick phone
+    // the explosion starts at 1.6 s as always (gone at 5 s); on a slow one the shelves just stand a little longer.
+    // The explosion is worked out in full before anything moves and then handed to the browser as ready-made animations,
+    // so it plays on the graphics chip, frame-perfect
+    const START = 1600, SPAN = 3000, FADE = 400, LATEST = 6500;   // LATEST: it goes then even if the app isn't ready
+    let anims = [], pending = [], went = false, appDrawn = !window.__runApp;
+    // the app: built in the shelves' quiet moment, then drawn (still hidden under the splash), then two frames for the
+    // drawing to settle, and only then may the explosion start
+    const startApp = () => { if(!window.__runApp) return; setTimeout(() => Promise.resolve(window.__runApp()).then(() =>
+      requestAnimationFrame(() => { document.body.classList.remove('splashing');
+        requestAnimationFrame(() => requestAnimationFrame(() => { appDrawn = true; tryGo(); })); })), 1000); };
+    function tryGo(force){
+      if(went || (!force && (!appDrawn || performance.now() - T0 < START))) return;
+      went = true;
+      document.body.classList.remove('splashing');                       // (only still there if the app never got ready)
+      el.classList.add('ending'); el.querySelector('.sp-sub').classList.remove('in');
+      const delay = 40;                                                   // a moment for the browser to take them in
+      pending.forEach(([node, kf]) => anims.push(node.animate(kf, { duration: SPAN, delay, easing: 'linear', fill: 'forwards' })));
+      // the fade once everything has flown off, then the splash taken away
+      anims.push(el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE, delay: delay + SPAN, easing: 'ease', fill: 'forwards' }));
+      setTimeout(() => { el.style.pointerEvents = 'none'; }, delay + SPAN);
+      setTimeout(() => { anims.forEach(a => { try{ a.cancel(); }catch(e){} }); el.remove(); if(window.__runApp) window.__runApp(); flushAfter(); }, delay + SPAN + FADE);
     }
-    // the app builds behind the splash in its quiet moment (books in and still, the shake not yet strong), then is drawn
-    // straight away, still hidden, so nothing is left to draw when the splash fades
-    const startApp = () => { if(window.__runApp) setTimeout(() => Promise.resolve(window.__runApp()).then(() =>
-      requestAnimationFrame(() => document.body.classList.remove('splashing'))), 1000); };
-
-    // ===== a 5 second splash: books in (0–0.7 s), full shelves, the ending (1.6–4.6 s), then the fade (gone at 5 s).
-    // Every ending is worked out in full the moment it starts — the physics run ahead in a few milliseconds — and then
-    // handed to the browser as ready-made animations, so it plays on the graphics chip: nothing runs frame by frame,
-    // and nothing the app does behind it can make it stutter
-    const START = 1600, END = 4600, SPAN = END - START, FADE = 400;
-    let anims = [];
     requestAnimationFrame(() => {
-      // the ending is worked out now, before anything moves, from where every piece will stand once it has landed
-      // (its place in the layout, not where it is mid-flight). Its animations are handed over at once, timed to start at
-      // 1.6 s, so the browser starts them itself, right on time, however busy the page is by then
       el.classList.add('go'); T0 = performance.now();
-      try{ endExplode(); }catch(e){ console.error(e); }
+      document.body.classList.add('splashing');
+      try{ endExplode(); }catch(e){ console.error(e); }                 // worked out now, played when it goes
       startApp();
       later(() => el.querySelector('.sp-sub').classList.add('in'), 800);
-      later(() => { el.classList.add('ending'); el.querySelector('.sp-sub').classList.remove('in'); }, START);
-      fadeOut(anims);
+      later(() => tryGo(), START);
+      later(() => tryGo(true), LATEST);
     });
-    setTimeout(() => { document.body.classList.remove('splashing'); if(el.isConnected){ el.remove(); if(window.__runApp) window.__runApp(); } flushAfter(); }, 9000);   // never stuck
+    setTimeout(() => { document.body.classList.remove('splashing'); if(el.isConnected){ el.remove(); if(window.__runApp) window.__runApp(); } flushAfter(); }, 15000);   // never stuck
 
     // ---- helpers: a recorded path becomes one animation over the whole ending ----
     const FPS = 30, STEP = 1 / 60;                         // simulated 60 times a second, kept 30 (the browser joins them smoothly)
     const xf = f => `translate(${f.x.toFixed(1)}px, ${f.y.toFixed(1)}px) rotate(${f.a.toFixed(2)}deg)`;
-    let T0 = 0; const at = () => Math.max(0, START - (performance.now() - T0));   // the ending's start, counted from the splash's
+    let T0 = 0;
     function play(node, frames, origin){
       if(origin) node.style.transformOrigin = origin;   // (the shelves only slide on the way in, so this can be set now)
       const kf = frames.map((f, i) => ({ transform: xf(f), opacity: f.o == null ? 1 : f.o, offset: Math.min(1, f.t / SPAN) }));
       kf[0].offset = 0; kf[kf.length - 1].offset = 1;
       for(let i = 1; i < kf.length; i++) if(kf[i].offset <= kf[i - 1].offset) kf[i].offset = Math.min(1, kf[i - 1].offset + 1e-6);
-      anims.push(node.animate(kf, { duration: SPAN, delay: at(), easing: 'linear', fill: 'forwards' }));
+      pending.push([node, kf]);                                         // played when the explosion goes
     }
     // run a simulation from 0 to SPAN ms, calling tick(t, dt) and recording each body's state 60 times a second
     function simulate(bodies, tick){
